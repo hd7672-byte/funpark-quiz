@@ -258,6 +258,15 @@ h1{background:linear-gradient(90deg,#fff,#7df9ff 55%,#a98bff);-webkit-background
 .subhead .ico{font-size:60px;line-height:1}
 .pill.me{border-color:var(--sun)}
 .warn{background:#4a3a14;border:1.5px solid var(--sun);border-radius:10px;padding:10px 14px;font-size:15px}
+.mission.revenge{width:100%}
+.mission.revenge .mon{font-size:38px;line-height:1}
+.mission.revenge:disabled{opacity:.55;cursor:default}
+.vbox{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.vbox summary{cursor:pointer;font-weight:700}
+.vbox b{display:block;margin-top:10px}
+.vbox ul{margin:4px 0 0;padding-left:20px}
+.vbox .new{margin-left:8px;background:#ff5a4a;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px}
+.report{margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 </style>
 
 </head><body><div id="app"></div>
@@ -912,6 +921,7 @@ function genReverse(){
 const ownQ=o=>({m:'own',card:null,t:'mc',q:o.q,a:o.a,w:o.w,tip:o.tip,own:true});
 const subjOf=q=>{const m=MM[q.m];return m&&m.s};
 function buildRun(mid){
+  if(mid==='revenge')return buildRevenge();
   const sj=/^(boss|hard)_(\w+)$/.exec(mid),kind=sj?sj[1]:mid,s=sj&&sj[2];
   let list=Q.filter(q=>kind==='boss'?subjOf(q)===s:kind==='hard'?subjOf(q)===s&&q.lv===3:mid==='final'?q.m!=='chill':q.m===mid);
   if(kind==='boss')list=list.concat(S.own.filter(o=>o.s===s).map(ownQ));
@@ -927,6 +937,116 @@ function buildRun(mid){
   out=out.concat(take(rank(list.filter(q=>q.lv!==3)),N-out.length));
   for(const q of rank(list)){if(out.length>=N)break;if(!out.includes(q))out.push(q)}
   return shuffle(out);
+}
+
+/* ---------- 錯題本（復仇之門） ----------
+   S.wb[題目代號]＝{ok:復仇成功次數, w:答錯次數, t:最後更新時間, s:動態題的原題}
+   ok<2 代表還在錯題本裡。打贏的紀錄不刪掉（只是 ok=2），兩台裝置合併時才不會又冒出來。 */
+const REVENGE={id:'revenge',name:'復仇之門',sub:'專打你答錯過的題目・答對兩次就消滅',mon:'😈',mn:'錯題魔王'};
+MM.revenge=REVENGE;
+const WB_NEED=2;
+const qid=q=>[q.m,q.q,JSON.stringify(q.a!==undefined?q.a:(q.pairs||q.items||''))].join('|');
+let qmap=null;
+function wbQuestion(id,e){
+  if(!qmap){qmap={};Q.forEach(q=>{if(q.t!=='gen')qmap[qid(q)]=q})}
+  if(qmap[id])return qmap[id];
+  if(e.s)return Object.assign({t:'mc'},e.s); /* 動態題：用當時存下來的原題 */
+  const o=(S.own||[]).find(o=>qid(ownQ(o))===id);
+  return o?ownQ(o):null; /* 題庫改過、找不到的舊題就略過 */
+}
+function wbList(){
+  return Object.entries(S.wb||{}).filter(([,e])=>e.ok<WB_NEED)
+    .map(([id,e])=>({q:wbQuestion(id,e),e})).filter(x=>x.q);
+}
+/* 每次作答後呼叫；回傳要顯示給小朋友看的一句話 */
+function wbMark(q,ok){
+  if(run.mid==='chill'||q.m==='chill')return'';
+  const id=qid(q.own?q.src:q),wb=S.wb||(S.wb={});
+  let e=wb[id];
+  if(!ok){
+    if(!e)e=wb[id]={ok:0,w:0};
+    e.ok=0;e.w++;e.t=Date.now();
+    if(q.src.t==='gen'&&q.t==='mc'&&!q.visual)e.s={m:q.m||q.src.m,card:q.card||q.src.card,q:q.q,a:q.a,w:q.w,tip:q.tip};
+    else if(q.src.t==='gen')delete wb[id];
+    return wb[id]?'📕 收進錯題本了，到「復仇之門」打敗它！':'';
+  }
+  if(!e||e.ok>=WB_NEED||q.src.retried)return''; /* 同一場剛看完答案又答對，不算 */
+  e.ok++;e.t=Date.now();
+  return e.ok>=WB_NEED?'🎉 這題從錯題本消滅了！':'📕 復仇成功 1 次，再答對 1 次就消滅它。';
+}
+function buildRevenge(){
+  const l=wbList().map(x=>[x.e.w+Math.random()*1.5,x.q]).sort((a,b)=>b[0]-a[0]).slice(0,8);
+  return shuffle(l.map(x=>x[1]));
+}
+function wbMerge(a,b){
+  const r=Object.assign({},a||{});
+  Object.entries(b||{}).forEach(([k,e])=>{if(!r[k]||(e.t||0)>(r[k].t||0))r[k]=e});
+  return r;
+}
+function revengeBox(){
+  const n=wbList().length,sec=el('div','unit');
+  sec.append(el('h2',null,'錯題本'));
+  const b=el('button','mission revenge');
+  b.append(el('span','mon','😈'),el('b',null,REVENGE.name),el('span','sub',n?`還有 ${n} 題等你復仇・答對兩次就消滅`:'目前沒有錯題。闖關時答錯的題目會跑到這裡'));
+  if(n){b.classList.add('boss');b.onclick=()=>start('revenge')}else b.disabled=true;
+  sec.append(b);return sec;
+}
+
+/* ---------- 版本與更新公告 ----------
+   每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
+const VERSIONS=[
+ {v:'1.1',d:'12/11',items:['😈 新增「復仇之門」：答錯的題目會收進錯題本，答對兩次才消滅','🚩 覺得題目怪怪的？答完題按「這題怪怪的」告訴我們','📣 首頁可以看到版本號和更新公告']},
+ {v:'1.0',d:'12/2',items:['🎡 遊樂園開張：國語、數學、社會、自然、英語五扇門','☁ 雲端存檔：換手機也能接著玩']},
+];
+const VER=VERSIONS[0].v;
+function verBox(){
+  const d=el('details','vbox'),s=el('summary');
+  s.append(document.createTextNode(`📣 更新公告　v${VER}（${VERSIONS[0].d}）`));
+  if(lsGet('hx4a.seen','')!==VER)s.append(el('span','new','NEW'));
+  d.append(s);
+  VERSIONS.forEach(x=>{
+    d.append(el('b',null,`v${x.v}　${x.d}`));
+    const u=el('ul');x.items.forEach(t=>u.append(el('li',null,t)));d.append(u);
+  });
+  d.ontoggle=()=>{if(d.open){lsSet('hx4a.seen',VER);const n=d.querySelector('.new');if(n)n.remove()}};
+  return d;
+}
+
+/* ---------- 回報「這題怪怪的」：送到雲端試算表的 reports 分頁 ---------- */
+const RK='hx4a.reports';
+let rsending=false;
+async function flushReports(){
+  if(rsending||!cloudOn())return false;
+  rsending=true;
+  try{
+    let l=lsGet(RK,[]);
+    while(l.length){
+      const r=await cloudCall(l[0]);
+      if(!r.ok)return false;
+      l=lsGet(RK,[]).slice(1);lsSet(RK,l);
+    }
+    return true;
+  }catch(e){return false}
+  finally{rsending=false}
+}
+function reportBtn(q){
+  const box=el('div','report'),open=el('button','btn ghost small','🚩 這題怪怪的');open.type='button';
+  open.onclick=()=>{
+    const row=el('div','row');
+    ['答案好像錯了','看不懂題目','學校還沒教','其他'].forEach(reason=>{
+      const b=el('button','btn ghost small',reason);b.type='button';
+      b.onclick=async()=>{
+        const m=MM[q.m]||MM[q.src&&q.src.m],ans=q.a!==undefined?String(q.a):JSON.stringify(q.pairs||q.items||'');
+        lsSet(RK,lsGet(RK,[]).concat({a:'report',who:(PL&&PL.name)||'',subject:m&&SJ[m.s]?SJ[m.s].name:'',mission:m?m.name:'',q:q.q,ans,reason,ver:VER}).slice(-30));
+        box.replaceChildren(el('div','muted','送出中…'));
+        const ok=await flushReports();
+        box.replaceChildren(el('div','muted',ok?'收到了，謝謝你幫忙抓錯！':'現在連不上，已經先記下來，之後會自動送出。'));
+      };
+      row.append(b);
+    });
+    box.replaceChildren(el('div','muted','哪裡怪怪的？'),row);
+  };
+  box.append(open);return box;
 }
 
 
@@ -1031,6 +1151,7 @@ function hub(){
     b.append(fr,pl,st);b.onclick=()=>subjScreen(s.id);ds.append(b);
   });
   dh.append(ds);app.append(dh);
+  app.append(revengeBox());
   const fz=el('div','unit');fz.append(el('h2',null,'最終決戰'));
   const fb=missionBtn(FINAL);fb.classList.add('boss');fz.append(fb);
   const cb=missionBtn(CHILL);fz.append(cb);app.append(fz);
@@ -1049,7 +1170,8 @@ function hub(){
   tools.append(b1,b2,b3,b4);app.append(tools);
   const p=el('div','prompt');
   p.append(el('b',null,'今日腦洞　'),document.createTextNode(PROMPTS[Math.floor(Date.now()/864e5)%PROMPTS.length]));
-  app.append(p);
+  app.append(p,verBox());
+  flushReports();
   window.scrollTo(0,0);
 }
 function subjScreen(sid){
@@ -1166,6 +1288,7 @@ function done(ok,note){
       if(d.mh<=0)run.over='lose';
     }
   }
+  const wbNote=wbMark(q,ok);
   save();
   const f=el('div','fb '+(ok?'good':'bad'));
   f.append(el('h3',null,(ok?'✅ ':'❌ ')+head));
@@ -1174,7 +1297,8 @@ function done(ok,note){
   const info=q.tip?{icon:'💡',t:q.own?'你的提示':'解析',x:q.tip}:CM[q.card];
   if(info){tip.append(el('b',null,`${info.icon} ${info.t}　`),document.createTextNode(info.x));f.append(tip)}
   const nb=el('button','btn go',(run.queue.length&&!run.over)?'下一題 →':'看結果 →');nb.onclick=nextQ;
-  f.append(nb);fb.replaceChildren(f);
+  if(wbNote)f.append(el('div','muted',wbNote));
+  f.append(nb,reportBtn(q));fb.replaceChildren(f);
   f.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function finish(){
@@ -1200,7 +1324,7 @@ function result(stars){
   if(run.daily)box.append(el('p','muted','含今日首戰獎勵 +50 🪙'));
   if(run.firstPerfect)box.append(el('p','muted','⭐ 含首次滿星獎勵 +100 🪙'));
   if(run.unitBonus)box.append(el('p','muted',`🏆 ${SJ[run.unitBonus].name}所有關卡都滿星！額外 +300 🪙`));
-  if(stars<3&&!/^(boss_|hard_|final|chill)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
+  if(stars<3&&!/^(boss_|hard_|final|chill|revenge)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
   if(run.newCards.length){
     box.append(el('h2',null,`新收集 ${run.newCards.length} 張知識卡`));
     const ch=el('div','chips');run.newCards.forEach(id=>ch.append(el('span','pill',CM[id].icon+' '+CM[id].t)));box.append(ch);
@@ -2070,6 +2194,7 @@ function mergeS(a,b){ /* 合併兩份進度：以較新的那份為底，星星�
   ['tops','weapons'].forEach(k=>{r[k]=[...new Set([...(r[k]||[]),...(oth[k]||[])])]});
   const seen=new Set((r.own||[]).map(o=>o.q));r.own=(r.own||[]).concat((oth.own||[]).filter(o=>!seen.has(o.q)));
   r.ub=Object.assign({},oth.ub||{},r.ub||{});
+  r.wb=wbMerge(r.wb,oth.wb);
   return r;
 }
 function cloudQueue(){
@@ -2194,6 +2319,7 @@ function login(){
   tools.append(row);
   importUI(tools);
   app.append(tools);
+  app.append(verBox());
 }
 function askPin(p){
   app.replaceChildren();backBar(login,'← 換一位');
