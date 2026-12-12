@@ -267,6 +267,19 @@ h1{background:linear-gradient(90deg,#fff,#7df9ff 55%,#a98bff);-webkit-background
 .vbox ul{margin:4px 0 0;padding-left:20px}
 .vbox .new{margin-left:8px;background:#ff5a4a;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px}
 .report{margin-top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.bob{animation:bob 1s ease-in-out infinite}
+.myth{animation:bob 1s ease-in-out infinite,hue 3s linear infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.arena{position:relative}
+.funpop{position:absolute;left:6px;top:-14px;font-weight:900;font-size:20px;animation:pop 1s forwards;text-shadow:0 2px 0 #0a1c30,0 0 8px #0a1c30;pointer-events:none;z-index:5}
+.dance{animation:dance .8s}
+.oof{animation:oof .9s}
+@keyframes dance{20%{transform:translateY(-12px) rotate(-14deg)}40%{transform:translateY(0) rotate(12deg)}60%{transform:translateY(-12px) rotate(-12deg)}80%{transform:rotate(8deg)}}
+@keyframes oof{25%{transform:translateX(-16px) rotate(-80deg)}65%{transform:translateX(-16px) translateY(8px) rotate(-90deg)}100%{transform:none}}
+.mission.escape{border-color:#b980ff}
+.lockrow{justify-content:center;gap:18px;margin:14px 0}
+.lockcol{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lockv{font-size:44px;width:64px;text-align:center;background:#06121f;border:2px solid var(--sun);border-radius:12px;padding:4px 0}
 </style>
 
 </head><body><div id="app"></div>
@@ -380,10 +393,11 @@ const MISSIONS=[
 ];
 const BOSSES=SUBJ.map(s=>({id:'boss_'+s.id,s:s.id,name:s.name+'大魔王',sub:'這一科的混合題，還有你自己出的題',mon:'🦑',mn:s.boss}));
 const HARDS=SUBJ.map(s=>({id:'hard_'+s.id,s:s.id,name:s.name+'魔王試煉',sub:'高難度題・全對有三倍星星獎勵',mon:'🐉',mn:s.name+'試煉龍王'}));
+const ESCAPES=SUBJ.map(s=>({id:'escape_'+s.id,s:s.id,name:s.name+'密室逃脫',sub:'答題找線索，解開密碼鎖逃出去',mon:'🔐',mn:'密室大門'}));
 const FINAL={id:'final',name:'期末總決戰',sub:'五科混合，最後的大魔王',mon:'👑',mn:'期末大魔王'};
 const CHILL={id:'chill',name:'放鬆時間',sub:'腦筋急轉彎・答錯也沒關係',mon:'😌',mn:'搞笑精靈'};
 MISSIONS.forEach(m=>m.s=m.u);
-const MM=Object.fromEntries(MISSIONS.concat(BOSSES,HARDS,FINAL,CHILL).map(m=>[m.id,m]));
+const MM=Object.fromEntries(MISSIONS.concat(BOSSES,HARDS,ESCAPES,FINAL,CHILL).map(m=>[m.id,m]));
 
 /* ---------- 題庫 ---------- */
 const Q=[];
@@ -922,8 +936,8 @@ const ownQ=o=>({m:'own',card:null,t:'mc',q:o.q,a:o.a,w:o.w,tip:o.tip,own:true});
 const subjOf=q=>{const m=MM[q.m];return m&&m.s};
 function buildRun(mid){
   if(mid==='revenge')return buildRevenge();
-  const sj=/^(boss|hard)_(\w+)$/.exec(mid),kind=sj?sj[1]:mid,s=sj&&sj[2];
-  let list=Q.filter(q=>kind==='boss'?subjOf(q)===s:kind==='hard'?subjOf(q)===s&&q.lv===3:mid==='final'?q.m!=='chill':q.m===mid);
+  const sj=/^(boss|hard|escape)_(\w+)$/.exec(mid),kind=sj?sj[1]:mid,s=sj&&sj[2];
+  let list=Q.filter(q=>(kind==='boss'||kind==='escape')?subjOf(q)===s:kind==='hard'?subjOf(q)===s&&q.lv===3:mid==='final'?q.m!=='chill':q.m===mid);
   if(kind==='boss')list=list.concat(S.own.filter(o=>o.s===s).map(ownQ));
   if(mid==='final')list=list.concat(S.own.map(ownQ));
   const sc=q=>{const c=q.card&&S.cards[q.card];return Math.random()+(!c||!c.got?1:0)+(c&&c.bad>c.ok?.8:0)+(q.own?1.2:0)};
@@ -995,6 +1009,7 @@ function revengeBox(){
 /* ---------- 版本與更新公告 ----------
    每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
 const VERSIONS=[
+ {v:'1.2',d:'12/12',items:['🧱 全新方塊人造型：商店、輪盤、對戰的角色都換成方塊小人','🛠 方塊人工坊：自己設計衣服、配件和必殺技','😆 搞笑特效：答對方塊人跳舞，答錯 OOF 摔倒冒星星','🔐 新增「密室逃脫」：每一科的魔王區都有，答題拿線索、解開密碼鎖逃出去','⚔️ 對戰與輪盤改名為「方塊對戰」「方塊輪盤」']},
  {v:'1.1',d:'12/11',items:['😈 新增「復仇之門」：答錯的題目會收進錯題本，答對兩次才消滅','🚩 覺得題目怪怪的？答完題按「這題怪怪的」告訴我們','📣 首頁可以看到版本號和更新公告']},
  {v:'1.0',d:'12/2',items:['🎡 遊樂園開張：國語、數學、社會、自然、英語五扇門','☁ 雲端存檔：換手機也能接著玩']},
 ];
@@ -1047,6 +1062,72 @@ function reportBtn(q){
     box.replaceChildren(el('div','muted','哪裡怪怪的？'),row);
   };
   box.append(open);return box;
+}
+
+/* ---------- v1.2 搞笑特效 ---------- */
+const FUN_OK=['耶！','太強了！','方塊舞～','讚啦！','GG！','滿分走位！'];
+const FUN_BAD=['💫 OOF！','💫 哎呀～','💫 摔倒了！','💫 嗚哇～','💫 我的天啊'];
+const FUN_HEAD=['OOF！方塊人摔倒了','哎呀，踩空了','砰！撞到牆了','差一點點','頭上冒星星了'];
+function funny(ok){
+  const tt=$('#toptag'),ar=$('.arena');if(!tt||!ar)return;
+  tt.classList.remove('dance','oof');void tt.offsetWidth;tt.classList.add(ok?'dance':'oof');
+  const p=el('span','funpop',pick(ok?FUN_OK:FUN_BAD));p.style.color=ok?'#7dffb0':'#ff9a8a';
+  ar.append(p);setTimeout(()=>p.remove(),1100);
+}
+
+/* ---------- v1.2 密室逃脫：答對題目拿線索，最後解開三位數密碼鎖 ---------- */
+function escMake(){
+  const pool=[1,2,3,4,5,6,7,8,9];shuffle(pool);
+  const digits=pool.slice(0,3);
+  const clue=d=>{
+    const t=Math.floor(Math.random()*4);
+    if(t===0&&d>=2){const a=1+Math.floor(Math.random()*(d-1));return `${a} + ${d-a}`}
+    if(t===1){const f=[2,3,4,5].filter(x=>d%x===0&&d/x>=1);if(f.length){const x=pick(f);return `${x} × ${d/x}`}}
+    if(t===2){const x=1+Math.floor(Math.random()*5);return `${d+x} − ${x}`}
+    return d>=2?`比 ${d-1} 大 1 的數`:`10 − 9`;
+  };
+  return {digits,clues:digits.map(clue),given:0,tries:0};
+}
+function escClue(){
+  const e=run.esc;if(!e||e.given>=3)return null;
+  const i=e.given++;
+  const d=el('div','tip');d.append(el('b',null,`🔑 線索 ${i+1}　`),document.createTextNode(`密碼第 ${i+1} 位數字 = ${e.clues[i]}`));
+  return d;
+}
+function escapeLock(next){
+  app.replaceChildren();
+  const e=run.esc,guess=[0,0,0];
+  const box=el('div','stage center');
+  box.append(el('h1',null,'🔐 最後一道門：密碼鎖'),el('p',null,'把剛剛拿到的三條線索算出來，轉到正確的三個數字！'));
+  const cl=el('div','col');
+  e.clues.forEach((c,i)=>cl.append(el('div','own',`🔑 第 ${i+1} 位 = ${c}`)));
+  box.append(cl);
+  const row=el('div','row lockrow'),vs=[];
+  guess.forEach((_,i)=>{
+    const col=el('div','lockcol'),up=el('button','btn small ghost','▲'),v=el('b','lockv','0'),dn=el('button','btn small ghost','▼');
+    up.type=dn.type='button';
+    up.onclick=()=>{guess[i]=(guess[i]+1)%10;v.textContent=guess[i];sfx.tick()};
+    dn.onclick=()=>{guess[i]=(guess[i]+9)%10;v.textContent=guess[i];sfx.tick()};
+    col.append(up,v,dn);row.append(col);vs.push(v);
+  });
+  box.append(row);
+  const msg=el('div','muted');msg.setAttribute('aria-live','polite');
+  const go=el('button','btn go','🔓 開鎖');go.type='button';
+  const finishLock=(bonus,text)=>{
+    S.coins+=bonus;run.coins+=bonus;run.opened=1;save();
+    box.replaceChildren(el('h1',null,text),el('p',null,`獲得 ${bonus} 🪙`));
+    const b=el('button','btn go','出去 →');b.onclick=next;box.append(b);
+  };
+  go.onclick=()=>{
+    e.tries++;
+    const hit=guess.filter((g,i)=>g===e.digits[i]).length;
+    if(hit===3){sfx.win();finishLock(80,'🎉 喀嚓！門開了，你逃出來了！');return}
+    sfx.bad();
+    if(e.tries>=3){finishLock(20,`😅 鎖還是沒開，但有人幫你開了門。答案是 ${e.digits.join(' ')}`);return}
+    msg.textContent=`有 ${hit} 個位置是對的，再算算看（還有 ${3-e.tries} 次機會）`;
+    box.classList.remove('shk');void box.offsetWidth;shake(box);
+  };
+  box.append(go,msg);app.append(box);
 }
 
 
@@ -1156,11 +1237,11 @@ function hub(){
   const fb=missionBtn(FINAL);fb.classList.add('boss');fz.append(fb);
   const cb=missionBtn(CHILL);fz.append(cb);app.append(fz);
   const tools=el('div','tools');
-  const b0=el('button','btn','🛍 商店（陀螺・獎勵）');b0.onclick=shopScreen;tools.append(b0);
+  const b0=el('button','btn','🛍 商店（角色・獎勵）');b0.onclick=shopScreen;tools.append(b0);
   const bought=S.tops.length-1;
-  const bd=el('button','btn'+(bought>=2?'':' ghost'),bought>=2?'🌀 陀螺對戰':`🔒 陀螺對戰（再買 ${2-bought} 個陀螺）`);
+  const bd=el('button','btn'+(bought>=2?'':' ghost'),bought>=2?'⚔️ 方塊對戰':`🔒 方塊對戰（再買 ${2-bought} 個角色）`);
   bd.onclick=duelScreen;tools.append(bd);
-  const bw=el('button','btn','🎰 陀螺輪盤（隱藏陀螺）');bw.onclick=()=>wheelScreen();tools.append(bw);
+  const bw=el('button','btn','🎰 方塊輪盤（隱藏角色）');bw.onclick=()=>wheelScreen();tools.append(bw);
   const bk=el('button','btn','🗡 武器庫（刀・槍）');bk.onclick=armoryScreen;tools.append(bk);
   const bc=el('button','btn ghost','💾 玩家與存檔');bc.onclick=saveScreen;tools.append(bc);
   const b1=el('button','btn ghost','🃏 知識卡圖鑑');b1.onclick=()=>cardsScreen();
@@ -1190,7 +1271,8 @@ function subjScreen(sid){
   const bs=el('div','unit');bs.append(el('h2',null,'魔王區'));
   const bb=missionBtn(MM['boss_'+sid]);bb.classList.add('boss');
   const hb=missionBtn(MM['hard_'+sid]);hb.classList.add('boss');
-  bs.append(bb,hb);app.append(bs);
+  const eb=missionBtn(MM['escape_'+sid]);eb.classList.add('escape');
+  bs.append(bb,hb,eb);app.append(bs);
   const r=el('div','row'),ck=el('button','btn ghost',`🃏 ${s.name}知識卡`);ck.onclick=()=>cardsScreen(sid);r.append(ck);app.append(r);
   window.scrollTo(0,0);
 }
@@ -1205,7 +1287,7 @@ function missionBtn(m){
 /* ---------- 戰鬥流程 ---------- */
 function start(mid){
   const list=buildRun(mid);
-  run={mid,s:MM[mid].s,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
+  run={mid,s:MM[mid].s,esc:/^escape_/.test(mid)?escMake():null,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
   const day=new Date().toDateString();
   if(S.daily!==day){S.daily=day;run.coins+=50;run.daily=1;save()}
   play();nextQ();
@@ -1225,7 +1307,7 @@ function play(){
   const hp=el('div','hp');hp.append(el('i'));hp.firstChild.id='hpf';hp.firstChild.style.width='100%';
   const cb=el('div','combo');cb.id='combo';
   hw.append(nm,hp);
-  if(run.duel){const mh=el('div','hp me');mh.append(el('i'));mh.firstChild.id='myhp';mh.firstChild.style.width='100%';hw.append(el('div','muted','我的陀螺耐力'),mh)}
+  if(run.duel){const mh=el('div','hp me');mh.append(el('i'));mh.firstChild.id='myhp';mh.firstChild.style.width='100%';hw.append(el('div','muted','我的角色耐力'),mh)}
   hw.append(cb);
   const tt=el('div','toptag');tt.id='toptag';tt.append(topSVG(TM[S.top]||TOPS[0],46));
   const wt=el('div','wtag');wt.id='wtag';if(WM[S.weapon]){wt.append(weaponSVG(WM[S.weapon],70))}
@@ -1281,18 +1363,18 @@ function done(ok,note){
     run.combo=0;run.mistakes++;if(c)c.bad++;
     if(!run.review.includes(q))run.review.push(q);
     if(!q.src.retried&&run.mid!=='chill')run.queue.push(Object.assign({},q.src,{retried:true}));
-    $('#combo').textContent='';shake($('#stage'));sfx.bad();head=run.mid==='chill'?'哈哈，答案是這個！':'差一點！這題等一下再來一次';
+    $('#combo').textContent='';shake($('#stage'));sfx.bad();head=run.mid==='chill'?'哈哈，答案是這個！':pick(FUN_HEAD)+'！這題等一下再來一次';
     if(run.duel){
       const d=run.duel,dm=Math.round(Math.min(25,duelDmg(d.foe,d.me,0)*1.2)*(1-statsOf(d.me).df));
       d.mh=Math.max(0,d.mh-dm);$('#myhp').style.width=d.mh/d.mmax*100+'%';head=`對手反擊！我的耐力 -${dm}`;
       if(d.mh<=0)run.over='lose';
     }
   }
-  const wbNote=wbMark(q,ok);
+  funny(ok);const wbNote=wbMark(q,ok);
   save();
   const f=el('div','fb '+(ok?'good':'bad'));
   f.append(el('h3',null,(ok?'✅ ':'❌ ')+head));
-  if(note)f.append(el('div',null,note));
+  if(note)f.append(el('div',null,note)); if(ok&&run.esc){const cl=escClue();if(cl)f.append(cl)}
   const tip=el('div','tip');
   const info=q.tip?{icon:'💡',t:q.own?'你的提示':'解析',x:q.tip}:CM[q.card];
   if(info){tip.append(el('b',null,`${info.icon} ${info.t}　`),document.createTextNode(info.x));f.append(tip)}
@@ -1315,16 +1397,16 @@ function finish(){
   $('#hpf').style.width='0%';$('#monbox').classList.add('win');sfx.win();
   setTimeout(()=>result(stars),900);
 }
-function result(stars){
+function result(stars){ if(run.esc&&!run.opened)return escapeLock(()=>result(stars));
   app.replaceChildren();
   const m=MM[run.mid],box=el('div','stage center');
-  box.append(el('h1',null,`${m.mn} 被打敗了！`));
+  box.append(el('h1',null,run.esc?'🎉 成功逃出密室！':`${m.mn} 被打敗了！`));
   const s=el('div','stars');if(run.mid==='chill')s.textContent='😄';else s.innerHTML=starStr(stars);box.append(s);
   box.append(el('p',null,`失誤 ${run.mistakes} 次　·　獲得 ${run.coins} 🪙`));
   if(run.daily)box.append(el('p','muted','含今日首戰獎勵 +50 🪙'));
   if(run.firstPerfect)box.append(el('p','muted','⭐ 含首次滿星獎勵 +100 🪙'));
   if(run.unitBonus)box.append(el('p','muted',`🏆 ${SJ[run.unitBonus].name}所有關卡都滿星！額外 +300 🪙`));
-  if(stars<3&&!/^(boss_|hard_|final|chill|revenge)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
+  if(stars<3&&!/^(boss_|hard_|escape_|final|chill|revenge)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
   if(run.newCards.length){
     box.append(el('h2',null,`新收集 ${run.newCards.length} 張知識卡`));
     const ch=el('div','chips');run.newCards.forEach(id=>ch.append(el('span','pill',CM[id].icon+' '+CM[id].t)));box.append(ch);
@@ -1518,62 +1600,72 @@ function makeScreen(){
 /* r=稀有度 n普通 r稀有 e史詩 l傳說 m神話；s=刃形 atk彎刃 def圓盾 sta尖刺 wing羽翼 */
 const RAR={u:{l:'宇宙傳說',c:'#7df9ff'},x:{l:'自創',c:'#ffffff'},n:{l:'普通',c:'#93b4cc'},r:{l:'稀有',c:'#3fa7ff'},e:{l:'史詩',c:'#b980ff'},l:{l:'傳說',c:'#ffc83a'},m:{l:'神話',c:'#ff5fd2'}};
 const TOPS=[
- {id:'t0',n:'新手陀螺',type:'均衡型',r:'n',s:'sta',c1:'#93b4cc',c2:'#2a587f',c3:'#eaf6ff',b:3,p:0},
- {id:'t1',n:'烈焰龍牙',type:'攻擊型',r:'r',s:'atk',c1:'#ff6a55',c2:'#7a1f12',c3:'#ffd23f',b:3,p:40},
- {id:'t2',n:'蒼海守護',type:'防禦型',r:'r',s:'def',c1:'#3fe0d2',c2:'#0d3a5c',c3:'#a8fff4',b:6,p:50},
- {id:'t3',n:'雷霆迴旋',type:'持久型',r:'r',s:'sta',c1:'#ffd23f',c2:'#3b2a8a',c3:'#fff3a8',b:4,p:60},
- {id:'t4',n:'暗影獵鷹',type:'攻擊型',r:'e',s:'wing',c1:'#9b6bff',c2:'#140f2e',c3:'#e0c9ff',b:4,p:120},
- {id:'t5',n:'翡翠巨盾',type:'防禦型',r:'e',s:'def',c1:'#47d98a',c2:'#0a3a28',c3:'#c4ffe0',b:8,p:150},
- {id:'t7',n:'冰霜雪狼',type:'持久型',r:'e',s:'atk',c1:'#7fd4ff',c2:'#0a2c5c',c3:'#ffffff',b:5,p:180},
- {id:'t8',n:'赤炎鳳凰',type:'攻擊型',r:'l',s:'wing',c1:'#ff8a3d',c2:'#6b0f1a',c3:'#ffe27a',b:5,p:300},
- {id:'t9',n:'星河獨角獸',type:'均衡型',r:'l',s:'sta',c1:'#ff7ad9',c2:'#2a1160',c3:'#8ff0ff',b:6,p:400},
- {id:'t6',n:'黃金神龍',type:'神話級',r:'m',s:'atk',c1:'#ffe27a',c2:'#8a1c0f',c3:'#ff5fd2',b:7,p:700},
+ {id:'t0',n:'新手方塊人',type:'均衡型',r:'n',s:'sta',c1:'#93b4cc',c2:'#2a587f',c3:'#eaf6ff',b:3,p:0},
+ {id:'t1',n:'烈焰騎士',type:'攻擊型',r:'r',s:'atk',c1:'#ff6a55',c2:'#7a1f12',c3:'#ffd23f',b:3,p:40},
+ {id:'t2',n:'蒼海守衛',type:'防禦型',r:'r',s:'def',c1:'#3fe0d2',c2:'#0d3a5c',c3:'#a8fff4',b:6,p:50},
+ {id:'t3',n:'雷電忍者',type:'持久型',r:'r',s:'sta',c1:'#ffd23f',c2:'#3b2a8a',c3:'#fff3a8',b:4,p:60},
+ {id:'t4',n:'暗影刺客',type:'攻擊型',r:'e',s:'wing',c1:'#9b6bff',c2:'#140f2e',c3:'#e0c9ff',b:4,p:120},
+ {id:'t5',n:'翡翠重甲',type:'防禦型',r:'e',s:'def',c1:'#47d98a',c2:'#0a3a28',c3:'#c4ffe0',b:8,p:150},
+ {id:'t7',n:'冰霜獵人',type:'持久型',r:'e',s:'atk',c1:'#7fd4ff',c2:'#0a2c5c',c3:'#ffffff',b:5,p:180},
+ {id:'t8',n:'赤炎鳳凰俠',type:'攻擊型',r:'l',s:'wing',c1:'#ff8a3d',c2:'#6b0f1a',c3:'#ffe27a',b:5,p:300},
+ {id:'t9',n:'星河獨角獸騎士',type:'均衡型',r:'l',s:'sta',c1:'#ff7ad9',c2:'#2a1160',c3:'#8ff0ff',b:6,p:400},
+ {id:'t6',n:'黃金神龍王',type:'神話級',r:'m',s:'atk',c1:'#ffe27a',c2:'#8a1c0f',c3:'#ff5fd2',b:7,p:700},
 ];
 const TM=Object.fromEntries(TOPS.map(t=>[t.id,t]));
-/* 自創陀螺：能力點 atk 攻擊力 / def 防禦力 / sta 耐力，共 BUDGET 點，每項 1～10 */
+/* 自創角色：能力點 atk 攻擊力 / def 防禦力 / sta 耐力，共 BUDGET 點，每項 1～10 */
 const BUDGET=18,MAKE_COST=150;
 const typeOf=t=>{const a=[['攻擊型',t.atk],['防禦型',t.def],['持久型',t.sta]].sort((x,y)=>y[1]-x[1]);return a[0][1]===a[1][1]?'均衡型':a[0][0]};
 function regCustom(c){TM[c.id]=Object.assign({},c,{r:'x',custom:1,type:typeOf(c),p:0})}
 S.custom.forEach(regCustom);
 let gid=0;
+/* 方塊人角色：取代原本的角色圖。欄位沿用 s=配件 c1=上衣 c2=褲子 c3=配件配件顏色 r=稀有度 h=隱藏款 */
 function topSVG(t,size){
-  const id='tg'+(++gid),ns='http://www.w3.org/2000/svg';
+  const id='av'+(++gid),ns='http://www.w3.org/2000/svg';
   const s=document.createElementNS(ns,'svg');
-  s.setAttribute('viewBox','0 0 100 100');s.setAttribute('width',size);s.setAttribute('height',size);
-  s.setAttribute('class','twirl'+(t.r==='m'||t.r==='u'?' myth':''));
-  s.style.filter=`drop-shadow(0 0 ${t.r==='n'?3:7}px ${t.c1})`;
-  const shape={
-    atk:'<path d="M50 52 C34 42 30 20 44 1 C58 14 66 36 50 52Z"/>',
-    def:'<circle cx="50" cy="15" r="12.5"/>',
-    sta:'<path d="M50 52 L39 14 L50 1 L61 14Z"/>',
-    wing:'<path d="M50 52 C28 44 22 22 30 3 C46 10 54 30 50 52Z"/><path d="M50 52 C64 40 70 24 66 10 C58 18 52 32 50 52Z" opacity=".7"/>'
-  }[t.s];
-  const pulse=(a,b,d)=>`<animate attributeName="opacity" values="${a};${b};${a}" dur="${d}s" repeatCount="indefinite"/>`;
-  let blades='';
-  for(let i=0;i<t.b;i++)blades+=`<g transform="rotate(${i*360/t.b} 50 50)">${shape}</g>`;
-  let h=`<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.c3}"/><stop offset="1" stop-color="${t.c1}"/></linearGradient>`+
-    `<radialGradient id="${id}d"><stop offset="0" stop-color="${t.c1}"/><stop offset="1" stop-color="${t.c2}"/></radialGradient>`+
-    `<radialGradient id="${id}g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>`+
-    `<filter id="${id}f" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>`;
-  /* 葉片：金屬底 + 霓虹邊緣 + 呼吸的光暈 */
-  h+=`<g fill="url(#${id}b)" stroke="#0a1c30" stroke-width="1.4" stroke-linejoin="round">${blades}</g>`;
-  h+=`<g fill="none" stroke="${t.c3}" stroke-width="1.1" stroke-linejoin="round" opacity=".9">${blades}</g>`;
-  h+=`<g filter="url(#${id}f)" fill="none" stroke="${t.c1}" stroke-width="2.4" opacity=".7">${blades}${pulse(.35,.95,1.8)}</g>`;
-  /* 圓盤：能量電路與核心 */
-  h+=`<circle cx="50" cy="50" r="30" fill="url(#${id}d)" stroke="${t.c3}" stroke-width="3"/>`;
-  h+=`<circle cx="50" cy="50" r="33" fill="none" stroke="${t.c1}" stroke-width="1.6" filter="url(#${id}f)">${pulse(.45,1,2.2)}</circle>`;
-  for(let i=0;i<t.b;i++){
-    h+=`<g transform="rotate(${i*360/t.b} 50 50)"><path d="M50 39 L50 31 L55 26" fill="none" stroke="${t.c3}" stroke-width="1" opacity=".9"/><circle cx="55" cy="26" r="1.4" fill="${t.c3}"/></g>`;
+  s.setAttribute('viewBox','0 -8 100 108');s.setAttribute('width',size);s.setAttribute('height',size);
+  s.setAttribute('class','bob'+(t.r==='m'||t.r==='u'?' myth':''));
+  s.style.filter=`drop-shadow(0 0 ${t.r==='n'?2:7}px ${t.c1})`;
+  const K='#0a1c30',SK='#ffd95a',SK2='#e8b92e';
+  const blk=(x,y,w,h,f,r)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||2}" fill="${f}" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  let h='';
+  /* 稀有角色背後有光圈 */
+  if(t.h||t.r==='l'||t.r==='m'||t.r==='u'){
+    h+=`<circle cx="50" cy="52" r="${t.h?46:42}" fill="none" stroke="${t.c3}" stroke-width="1.4" stroke-dasharray="2 5" opacity=".8"><animateTransform attributeName="transform" type="rotate" from="0 50 52" to="360 50 52" dur="9s" repeatCount="indefinite"/></circle>`;
   }
-  h+=`<circle cx="50" cy="50" r="21" fill="none" stroke="${t.c3}" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/>`;
-  for(let i=0;i<6;i++){const a=i*Math.PI/3;h+=`<circle cx="${(50+25*Math.sin(a)).toFixed(1)}" cy="${(50-25*Math.cos(a)).toFixed(1)}" r="1.8" fill="${t.c3}" stroke="#0a1c30" stroke-width=".6"/>`}
-  h+=`<path d="M50 30 L56 46 L72 50 L56 54 L50 70 L44 54 L28 50 L44 46Z" fill="${t.c3}" opacity=".4" stroke="#0a1c30" stroke-width="1"/>`;
-  h+=`<circle cx="50" cy="50" r="30" fill="url(#${id}g)"/>`;
-  h+=`<circle cx="50" cy="50" r="12" fill="${t.c1}" filter="url(#${id}f)">${pulse(.55,1,1.4)}</circle>`;
-  h+=`<circle cx="50" cy="50" r="8" fill="${t.c1}" stroke="#0a1c30" stroke-width="1.6"/><circle cx="50" cy="50" r="4.6" fill="#fff" opacity=".92"/>`;
-  /* 全息環：反向緩慢旋轉 */
-  h+=`<g><circle cx="50" cy="50" r="${t.h?47:43}" fill="none" stroke="${t.c3}" stroke-width="1.3" stroke-dasharray="1.5 5" opacity=".85"/><animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="7s" repeatCount="indefinite"/></g>`;
-  if(t.h)h+=`<g><circle cx="50" cy="50" r="38" fill="none" stroke="${t.c1}" stroke-width="1" stroke-dasharray="8 6" opacity=".55"/><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="11s" repeatCount="indefinite"/></g>`;
+  /* 翅膀（在身體後面） */
+  if(t.s==='wing'){
+    h+=`<path d="M34 42 C14 30 6 40 4 58 C14 52 22 56 34 60Z" fill="${t.c3}" stroke="${K}" stroke-width="1.6"/><path d="M66 42 C86 30 94 40 96 58 C86 52 78 56 66 60Z" fill="${t.c3}" stroke="${K}" stroke-width="1.6"/>`;
+    h+=`<path d="M8 50 C16 46 22 50 30 54M92 50 C84 46 78 50 70 54" fill="none" stroke="${t.c1}" stroke-width="1.2" opacity=".8"/>`;
+  }
+  /* 腿 */
+  h+=blk(35,68,14,24,t.c2)+blk(51,68,14,24,t.c2);
+  h+=`<rect x="35" y="86" width="14" height="6" rx="2" fill="${K}" opacity=".55"/><rect x="51" y="86" width="14" height="6" rx="2" fill="${K}" opacity=".55"/>`;
+  /* 手臂 */
+  h+=blk(21,38,12,26,SK)+blk(67,38,12,26,SK);
+  h+=`<rect x="21" y="38" width="12" height="10" rx="2" fill="${t.c1}" stroke="${K}" stroke-width="1.6"/><rect x="67" y="38" width="12" height="10" rx="2" fill="${t.c1}" stroke="${K}" stroke-width="1.6"/>`;
+  /* 身體：上衣 + 胸前標誌 */
+  h+=blk(33,38,34,32,t.c1);
+  h+=`<rect x="33" y="62" width="34" height="8" fill="${t.c2}" opacity=".45"/>`;
+  h+=`<path d="M50 44 L56 52 L50 60 L44 52Z" fill="${t.c3}" stroke="${K}" stroke-width="1.2"/>`;
+  /* 頭與臉 */
+  h+=blk(37,10,26,26,SK,4);
+  h+=`<rect x="37" y="30" width="26" height="6" rx="2" fill="${SK2}" opacity=".7"/>`;
+  h+=`<rect x="43" y="19" width="4" height="6" rx="1.5" fill="${K}"/><rect x="53" y="19" width="4" height="6" rx="1.5" fill="${K}"/>`;
+  h+=`<path d="M43 29 Q50 34 57 29" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`;
+  /* 配件 */
+  if(t.s==='atk'){ /* 大劍 */
+    h+=`<g transform="rotate(18 78 60)"><rect x="76" y="6" width="5" height="46" rx="1.5" fill="#e8f4ff" stroke="${K}" stroke-width="1.4"/><rect x="77.4" y="8" width="1.6" height="42" fill="${t.c3}" opacity=".9"/><rect x="70" y="50" width="17" height="5" rx="1.5" fill="${t.c3}" stroke="${K}" stroke-width="1.4"/><rect x="76" y="55" width="5" height="9" rx="1.5" fill="${t.c2}" stroke="${K}" stroke-width="1.4"/></g>`;
+  }else if(t.s==='def'){ /* 盾牌 */
+    h+=`<path d="M3 46 L25 46 L25 66 Q25 78 14 84 Q3 78 3 66Z" fill="${t.c3}" stroke="${K}" stroke-width="1.8"/><path d="M14 52 L20 58 L14 74 L8 58Z" fill="${t.c1}" stroke="${K}" stroke-width="1.2"/>`;
+  }else if(t.s==='sta'){ /* 頭盔＋尖角 */
+    h+=`<path d="M35 18 L35 8 Q50 -1 65 8 L65 18Z" fill="${t.c3}" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M46 8 L50 -4 L54 8Z" fill="${t.c1}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  }else if(t.s==='wing'){ /* 頭上小光環 */
+    h+=`<ellipse cx="50" cy="6" rx="12" ry="3.4" fill="none" stroke="${t.c3}" stroke-width="2.4"/>`;
+  }
+  /* 神話以上多一頂皇冠 */
+  if(t.r==='m'||t.r==='u'){
+    h+=`<path d="M38 10 L40 0 L45 6 L50 -2 L55 6 L60 0 L62 10Z" fill="#ffd23f" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  }
   s.innerHTML=h;return s;
 }
 function sparks(host){
@@ -1595,10 +1687,10 @@ function shopScreen(){
   bar.append(back,el('div','grow'),el('span','pill','🪙 '+S.coins));app.append(bar);
   app.append(el('h1',null,'商店'));
   if(shopMsg){const m=el('div','prompt',shopMsg);m.setAttribute('aria-live','polite');app.append(m);shopMsg=''}
-  /* 陀螺工坊：自己設計陀螺 */
+  /* 方塊人工坊：自己設計角色 */
   const wk=el('div','unit');
-  wk.append(el('h2',null,'陀螺工坊'),el('p','muted',`自己設計陀螺：外形、顏色、必殺技名字和能力都由你決定。每個 ${MAKE_COST} 🪙。`));
-  const mkb=el('button','btn go','🛠 設計新陀螺');mkb.type='button';mkb.disabled=S.coins<MAKE_COST;mkb.onclick=topMakerScreen;
+  wk.append(el('h2',null,'方塊人工坊'),el('p','muted',`自己設計角色：配件、顏色、必殺技名字和能力都由你決定。每個 ${MAKE_COST} 🪙。`));
+  const mkb=el('button','btn go','🛠 設計新角色');mkb.type='button';mkb.disabled=S.coins<MAKE_COST;mkb.onclick=topMakerScreen;
   wk.append(mkb);
   if(S.coins<MAKE_COST)wk.append(el('p','muted',`還差 ${MAKE_COST-S.coins} 🪙`));
   if(S.custom.length){
@@ -1613,8 +1705,8 @@ function shopScreen(){
     wk.append(g0);
   }
   app.append(wk);
-  /* 戰鬥陀螺 */
-  let sec=el('div','unit');sec.append(el('h2',null,'戰鬥陀螺'),el('p','muted','買到的陀螺可以選一個出戰，打怪獸時它會在旁邊旋轉、衝撞。'));
+  /* 方塊人造型 */
+  let sec=el('div','unit');sec.append(el('h2',null,'方塊人造型'),el('p','muted','買到的角色可以選一個出戰，打怪獸時它會在旁邊跳來跳去、衝上去攻擊。'));
   const g=el('div','shopgrid');
   TOPS.slice().sort((a,b)=>a.p-b.p).forEach(t=>{
     const own=S.tops.includes(t.id),on=S.top===t.id;
@@ -1661,15 +1753,15 @@ function shopScreen(){
   const pb=el('button','btn ghost small','👪 家長設定');pb.onclick=()=>askParent('家長設定',()=>parentScreen());
   app.append(pb);
 }
-const MAKER_STYLES=[['atk','彎刃'],['def','圓盾'],['sta','尖刺'],['wing','羽翼']];
+const MAKER_STYLES=[['atk','大劍'],['def','盾牌'],['sta','頭盔'],['wing','翅膀']];
 const MAKER_PALETTES=[['#ff6a55','#7a1f12','#ffd23f'],['#3fe0d2','#0d3a5c','#a8fff4'],['#9b6bff','#140f2e','#e0c9ff'],['#47d98a','#0a3a28','#c4ffe0'],['#ff7ad9','#2a1160','#8ff0ff'],['#ffe27a','#8a1c0f','#ffffff']];
 function topMakerScreen(){
   app.replaceChildren();
-  const d={n:'',mv:'旋風衝擊',s:'atk',b:5,c1:'#ff6a55',c2:'#7a1f12',c3:'#ffd23f',atk:6,def:6,sta:6};
+  const d={n:'',mv:'方塊重擊',s:'atk',b:5,c1:'#ff6a55',c2:'#7a1f12',c3:'#ffd23f',atk:6,def:6,sta:6};
   const used=()=>d.atk+d.def+d.sta;
   const bar=el('div','bar'),back=el('button','btn ghost small','← 回商店');back.onclick=shopScreen;
   bar.append(back,el('div','grow'),el('span','pill','🪙 '+S.coins));app.append(bar);
-  app.append(el('h1',null,'陀螺工坊'),el('p','muted',`花 ${MAKE_COST} 🪙，做出全世界獨一無二的陀螺。外形、顏色、必殺技名字都由你決定，能力有 ${BUDGET} 點可以自己分配。`));
+  app.append(el('h1',null,'方塊人工坊'),el('p','muted',`花 ${MAKE_COST} 🪙，做出全世界獨一無二的角色。配件、顏色、必殺技名字都由你決定，能力有 ${BUDGET} 點可以自己分配。`));
   const pvBox=el('div','stage center'),prev=el('div','pv'),info=el('div','muted');pvBox.append(prev,info);app.append(pvBox);
   const f=el('form','form');
   const mk=el('button','btn go',`完成！花 ${MAKE_COST} 🪙 做出來`);mk.type='submit';
@@ -1684,14 +1776,14 @@ function topMakerScreen(){
     msg.textContent=S.coins<MAKE_COST?`金幣不夠，還差 ${MAKE_COST-S.coins} 🪙。`:(d.n?'':'先幫它取個名字吧。');
   };
   const txt=(id,label,key,max,ph)=>{const l=el('label',null,label),i=el('input');i.id=id;i.maxLength=max;i.placeholder=ph;i.value=d[key];i.oninput=()=>{d[key]=i.value.trim().slice(0,max);upd()};l.append(i);f.append(l)};
-  txt('tn','陀螺名字（最多 8 個字）','n',8,'例：暗黑龍捲風');
-  txt('tmv','必殺技名字（連擊 5 次會喊出來）','mv',10,'例：旋風衝擊');
+  txt('tn','角色名字（最多 8 個字）','n',8,'例：暗黑忍者');
+  txt('tmv','必殺技名字（連擊 5 次會喊出來）','mv',10,'例：方塊重擊');
   /* 外形 */
-  f.append(el('b',null,'外形'));
+  f.append(el('b',null,'配件'));
   const sr=el('div','chips');
   MAKER_STYLES.forEach(([k,nm])=>{const b=el('button','chip'+(d.s===k?' sel':''),nm);b.type='button';b.onclick=()=>{d.s=k;[...sr.children].forEach(x=>x.classList.toggle('sel',x===b));upd()};sr.append(b)});
   f.append(sr);
-  const lb=el('label',null,'刃的數量'),rg=el('input');rg.type='range';rg.min=3;rg.max=8;rg.value=d.b;rg.id='tb';rg.oninput=()=>{d.b=+rg.value;upd()};lb.append(rg);f.append(lb);
+  const lb=el('label',null,'刃的數量'),rg=el('input');rg.type='range';rg.min=3;rg.max=8;rg.value=d.b;rg.id='tb';rg.oninput=()=>{d.b=+rg.value;upd()};lb.append(rg);
   /* 顏色 */
   f.append(el('b',null,'顏色'));
   const pr=el('div','chips');
@@ -1699,7 +1791,7 @@ function topMakerScreen(){
     b.onclick=()=>{[d.c1,d.c2,d.c3]=p;ci.forEach((c,i)=>c.value=p[i]);upd()};pr.append(b)});
   f.append(pr);
   const cr=el('div','row'),ci=[];
-  [['c1','主色'],['c2','底色'],['c3','亮色']].forEach(([k,nm])=>{
+  [['c1','上衣顏色'],['c2','褲子顏色'],['c3','配件顏色']].forEach(([k,nm])=>{
     const l=el('label','swatch',nm),i=el('input');i.type='color';i.value=d[k];i.id='tc'+k;i.oninput=()=>{d[k]=i.value;upd()};ci.push(i);l.append(i);cr.append(l);
   });
   f.append(cr);
@@ -1720,7 +1812,7 @@ function topMakerScreen(){
     const id='c'+Date.now().toString(36);
     const c={id,n:d.n,mv:d.mv||'必殺技',s:d.s,b:d.b,c1:d.c1,c2:d.c2,c3:d.c3,atk:d.atk,def:d.def,sta:d.sta};
     S.coins-=MAKE_COST;S.custom.push(c);regCustom(c);S.tops.push(id);S.top=id;
-    save();sfx.win();shopMsg=`「${c.n}」誕生了！已經自動出戰。去陀螺對戰試試看！`;shopScreen();
+    save();sfx.win();shopMsg=`「${c.n}」誕生了！已經自動出戰。去方塊對戰試試看！`;shopScreen();
   };
   app.append(f);upd();
 }
@@ -1780,7 +1872,7 @@ function parentScreen(draft){
   };
   app.append(f);
   const rs=el('div','form');
-  rs.append(el('h2',null,'重新開始'),el('p','muted','把金幣、星星、知識卡、陀螺、提示卡、兌換紀錄全部歸零。家長密碼和獎勵設定會保留。'));
+  rs.append(el('h2',null,'重新開始'),el('p','muted','把金幣、星星、知識卡、角色、提示卡、兌換紀錄全部歸零。家長密碼和獎勵設定會保留。'));
   const cl=el('label',null,'連同「出題工坊」裡他出的題一起清掉'),ck=el('input');ck.type='checkbox';ck.id='clrown';cl.append(ck);
   const act=el('div','row'),rb=el('button','btn ghost','全部歸零…');rb.type='button';
   rb.onclick=()=>{
@@ -1830,20 +1922,20 @@ function decodeCfg(code){
   return rw.map(r=>({n:r.n,c:Math.round(r.c)}));
 }
 
-/* ---------- 陀螺輪盤：8 款隱藏陀螺（對手永遠不會用，因為不在 TOPS 裡） ---------- */
+/* ---------- 方塊輪盤：8 款隱藏角色（對手永遠不會用，因為不在 TOPS 裡） ---------- */
 const HIDDEN=[
- {id:'h1',n:'墨影幽狼',type:'攻擊型',r:'e',s:'atk',c1:'#8a7dff',c2:'#0d0a24',c3:'#d7ceff',b:5,pw:24,hp:115,df:.08,cap:.24,w:20},
- {id:'h2',n:'深海鯨盾',type:'防禦型',r:'e',s:'def',c1:'#2fd0ff',c2:'#06223d',c3:'#bff3ff',b:7,pw:22,hp:135,df:.2,cap:.24,w:20},
- {id:'h3',n:'疾風迅雷',type:'持久型',r:'e',s:'sta',c1:'#ffe04a',c2:'#1f2a6b',c3:'#fffbd0',b:6,pw:22,hp:150,df:.1,cap:.24,w:20},
- {id:'h4',n:'龍王逆鱗',type:'攻擊型',r:'l',s:'wing',c1:'#ff4a3a',c2:'#3a0606',c3:'#ffd28a',b:6,pw:30,hp:125,df:.1,cap:.28,w:12},
- {id:'h5',n:'天穹守護者',type:'防禦型',r:'l',s:'def',c1:'#ffd86b',c2:'#4a2a00',c3:'#fff6d6',b:8,pw:26,hp:150,df:.25,cap:.28,w:12},
- {id:'h6',n:'時空裂痕',type:'持久型',r:'m',s:'sta',c1:'#ff5fd2',c2:'#1a0640',c3:'#7df9ff',b:8,pw:34,hp:140,df:.15,cap:.32,w:6},
- {id:'h7',n:'九尾幻狐',type:'攻擊型',r:'m',s:'wing',c1:'#ff9a3d',c2:'#4a1030',c3:'#ffe9b0',b:9,pw:38,hp:130,df:.12,cap:.32,w:6},
- {id:'h8',n:'宇宙創世神',type:'均衡型',r:'u',s:'atk',c1:'#7df9ff',c2:'#12063a',c3:'#ff7ad9',b:9,pw:48,hp:180,df:.3,cap:.4,w:4},
+ {id:'h1',n:'墨影狼人',type:'攻擊型',r:'e',s:'atk',c1:'#8a7dff',c2:'#0d0a24',c3:'#d7ceff',b:5,pw:24,hp:115,df:.08,cap:.24,w:20},
+ {id:'h2',n:'深海守護者',type:'防禦型',r:'e',s:'def',c1:'#2fd0ff',c2:'#06223d',c3:'#bff3ff',b:7,pw:22,hp:135,df:.2,cap:.24,w:20},
+ {id:'h3',n:'疾風忍者',type:'持久型',r:'e',s:'sta',c1:'#ffe04a',c2:'#1f2a6b',c3:'#fffbd0',b:6,pw:22,hp:150,df:.1,cap:.24,w:20},
+ {id:'h4',n:'龍王戰士',type:'攻擊型',r:'l',s:'wing',c1:'#ff4a3a',c2:'#3a0606',c3:'#ffd28a',b:6,pw:30,hp:125,df:.1,cap:.28,w:12},
+ {id:'h5',n:'天穹聖騎士',type:'防禦型',r:'l',s:'def',c1:'#ffd86b',c2:'#4a2a00',c3:'#fff6d6',b:8,pw:26,hp:150,df:.25,cap:.28,w:12},
+ {id:'h6',n:'時空旅人',type:'持久型',r:'m',s:'sta',c1:'#ff5fd2',c2:'#1a0640',c3:'#7df9ff',b:8,pw:34,hp:140,df:.15,cap:.32,w:6},
+ {id:'h7',n:'九尾狐仙',type:'攻擊型',r:'m',s:'wing',c1:'#ff9a3d',c2:'#4a1030',c3:'#ffe9b0',b:9,pw:38,hp:130,df:.12,cap:.32,w:6},
+ {id:'h8',n:'宇宙創世者',type:'均衡型',r:'u',s:'atk',c1:'#7df9ff',c2:'#12063a',c3:'#ff7ad9',b:9,pw:48,hp:180,df:.3,cap:.4,w:4},
 ];
 HIDDEN.forEach(t=>{t.h=1;TM[t.id]=t});
 const WHEEL_COST=1000,REFUND=400,RANK={e:1,l:2,m:3,u:4};
-/* 力量、耐力條、減傷、單擊上限（占對手耐力的比例）。內建與自創陀螺用預設算法 */
+/* 力量、耐力條、減傷、單擊上限（占對手耐力的比例）。內建與自創角色用預設算法 */
 const statsOf=t=>t.pw?{pw:t.pw,hp:t.hp,df:t.df,cap:t.cap}:t.custom?{pw:8+t.atk,hp:70+t.sta*5,df:t.def*.035,cap:.2}:{pw:POW[t.r],hp:100,df:0,cap:.2};
 function wheelDraw(){
   let pool=HIDDEN;
@@ -1870,11 +1962,11 @@ function wheelScreen(res){
   spinning=false;app.replaceChildren();
   const bar=el('div','bar'),back=el('button','btn ghost small','← 回基地');back.onclick=hub;
   bar.append(back,el('div','grow'),el('span','pill','🪙 '+S.coins));app.append(bar);
-  app.append(el('h1',null,'陀螺輪盤'),el('p','muted',`花 ${WHEEL_COST} 🪙 轉一次，抽 8 款隱藏陀螺。它們比商店賣的都強，而且對手永遠不會用。`));
+  app.append(el('h1',null,'方塊輪盤'),el('p','muted',`花 ${WHEEL_COST} 🪙 轉一次，抽 8 款隱藏角色。它們比商店賣的都強，而且對手永遠不會用。`));
   if(res){
     const {t,dup}=res,box=el('div','stage center'),pv=el('div','pv');
     pv.append(topSVG(t,130));box.style.borderColor=RAR[t.r].c;
-    box.append(el('b',null,dup?'抽到重複的陀螺':'恭喜你抽到了！'),pv,el('h2',null,t.n));
+    box.append(el('b',null,dup?'抽到重複的角色':'恭喜你抽到了！'),pv,el('h2',null,t.n));
     const st=statsOf(t);
     box.append(el('p',null,`${RAR[t.r].l}・${t.type}`),el('p','muted',`力量 ${st.pw}　耐力 ${st.hp}　減傷 ${Math.round(st.df*100)}%`));
     if(dup)box.append(el('p',null,`你已經有它了，退還 ${REFUND} 🪙。`));
@@ -1911,7 +2003,7 @@ function wheelScreen(res){
   });
   app.append(rt);
   /* 收藏 */
-  const col=el('div','unit');col.append(el('h2',null,`我的隱藏陀螺　${HIDDEN.filter(t=>S.tops.includes(t.id)).length} / ${HIDDEN.length}`));
+  const col=el('div','unit');col.append(el('h2',null,`我的隱藏角色　${HIDDEN.filter(t=>S.tops.includes(t.id)).length} / ${HIDDEN.length}`));
   const g=el('div','shopgrid');
   HIDDEN.forEach(t=>{
     const own=S.tops.includes(t.id),on=S.top===t.id;
@@ -2065,7 +2157,7 @@ function weaponMakerScreen(){
   app.append(f);upd();
 }
 
-/* ---------- 陀螺對戰（買到 2 個陀螺才解鎖） ---------- */
+/* ---------- 方塊對戰（買到 2 個角色才解鎖） ---------- */
 const POW={n:10,r:12,e:14,l:17,m:20};
 const FHP={n:90,r:100,e:130,l:170,m:220}; /* 對手耐力：稀有度越高越耐打 */
 const BEATS={'攻擊型':'持久型','持久型':'防禦型','防禦型':'攻擊型'};
@@ -2079,15 +2171,15 @@ const LEVELS=[
 function duelScreen(){
   app.replaceChildren();
   const bar=el('div','bar'),back=el('button','btn ghost small','← 回基地');back.onclick=hub;bar.append(back);app.append(bar);
-  app.append(el('h1',null,'陀螺對戰'));
+  app.append(el('h1',null,'方塊對戰'));
   const bought=S.tops.length-1;
   if(bought<2){
     const p=el('div','stage');
-    p.append(el('h2',null,`買到 2 個陀螺就能解鎖（目前 ${bought} / 2）`),el('p','muted','陀螺要在商店用金幣購買。新手陀螺不算。'));
+    p.append(el('h2',null,`買到 2 個角色就能解鎖（目前 ${bought} / 2）`),el('p','muted','角色要在商店用金幣購買。新手方塊人不算。'));
     const b=el('button','btn','去商店逛逛');b.onclick=shopScreen;p.append(b);app.append(p);return;
   }
-  app.append(el('p','muted','答對就用陀螺攻擊，答錯就被反擊，先把對方耐力打到 0 就贏。攻擊型 > 持久型 > 防禦型 > 攻擊型，克制對方時傷害更高。稀有度越高，力量越大。'));
-  const sec=el('div','unit');sec.append(el('h2',null,'選擇出戰陀螺'));
+  app.append(el('p','muted','答對就用角色攻擊，答錯就被反擊，先把對方耐力打到 0 就贏。攻擊型 > 持久型 > 防禦型 > 攻擊型，克制對方時傷害更高。稀有度越高，力量越大。'));
+  const sec=el('div','unit');sec.append(el('h2',null,'選擇出戰角色'));
   const row=el('div','chips');
   S.tops.map(id=>TM[id]).filter(Boolean).forEach(t=>{
     const b=el('button','chip'+(S.top===t.id?' sel':''));b.type='button';
@@ -2099,7 +2191,7 @@ function duelScreen(){
   const g=el('div','shopgrid');
   LEVELS.forEach(lv=>{
     const c=el('div','item'),b=el('button','btn go','挑戰');b.type='button';b.onclick=()=>startDuel(lv);
-    c.append(el('b',null,lv.name),el('span','muted',`對手：${lv.pool.map(k=>RAR[k].l).join('／')}陀螺`),el('span','muted',`勝利 +${lv.win} 🪙　惜敗 +${lv.lose} 🪙`),b);
+    c.append(el('b',null,lv.name),el('span','muted',`對手：${lv.pool.map(k=>RAR[k].l).join('／')}角色`),el('span','muted',`勝利 +${lv.win} 🪙　惜敗 +${lv.lose} 🪙`),b);
     g.append(c);
   });
   s2.append(g);app.append(s2);
@@ -2108,7 +2200,7 @@ function startDuel(lv){
   const me=TM[S.top]||TOPS[0],foe=pick(TOPS.filter(t=>lv.pool.includes(t.r)));
   const list=shuffle(buildRun('final').concat(buildRun('final')).filter((q,i,a)=>a.indexOf(q)===i));
   run={mid:'duel',queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null,duel:{me,foe,mh:statsOf(me).hp,mmax:statsOf(me).hp,fh:FHP[foe.r],fmax:FHP[foe.r],lv}};
-  MM.duel={id:'duel',name:'陀螺對戰',mon:'🌀',mn:foe.n};
+  MM.duel={id:'duel',name:'方塊對戰',mon:'🌀',mn:foe.n};
   play();nextQ();
 }
 function duelFinish(){
@@ -2122,7 +2214,7 @@ function duelFinish(){
     box.append(el('h1',null,win?`打贏了 ${d.foe.n}！`:`惜敗給 ${d.foe.n}`));
     const pv=el('div','pv');pv.append(topSVG(win?d.me:d.foe,90));box.append(pv);
     box.append(el('p',null,`獲得 ${total} 🪙（答題 ${run.coins} ＋ ${win?'勝利':'參加'}獎勵 ${base}）`));
-    if(!win)box.append(el('p','muted','看看下面錯的題目，下一場就能反擊。換一個克制對手類型的陀螺也有幫助。'));
+    if(!win)box.append(el('p','muted','看看下面錯的題目，下一場就能反擊。換一個克制對手類型的角色也有幫助。'));
     app.append(box);
     if(run.review.length){
       const rv=el('div','stage');rv.append(el('h2',null,'秘技複習（剛剛錯的）'));
@@ -2275,7 +2367,7 @@ async function logout(){
   if(PL&&PL.cloud&&S.dirty){try{await Promise.race([cloudPush(),new Promise(r=>setTimeout(r,5000))])}catch(e){}}
   try{sessionStorage.removeItem(AK)}catch(e){}
   if(storeFail){PL=null;login();return}
-  location.reload(); /* 重新載入，確保下一位玩家的自創陀螺、武器不會混進來 */
+  location.reload(); /* 重新載入，確保下一位玩家的自創角色、武器不會混進來 */
 }
 function backBar(fn,label='← 回上一頁'){
   const bar=el('div','bar'),b=el('button','btn ghost small',label);b.onclick=fn;bar.append(b);app.append(bar);
@@ -2541,7 +2633,7 @@ function saveScreen(){
   const sw=el('button','btn ghost','👥 換一位玩家');sw.onclick=logout;
   const dl=el('button','btn ghost','🗑 刪除這位玩家');
   dl.onclick=()=>{
-    if(!confirm(`確定要刪除「${PL.name}」嗎？金幣、知識卡、陀螺都會消失，無法復原。（建議先下載進度檔）`))return;
+    if(!confirm(`確定要刪除「${PL.name}」嗎？金幣、知識卡、角色都會消失，無法復原。（建議先下載進度檔）`))return;
     const id=PL.id;putList(plist().filter(p=>p.id!==id));lsDel(SK(id));lsDel(SK(id)+'.bak');logout();
   };
   rz.append(sw,dl);fz.append(rz);app.append(fz);
