@@ -297,6 +297,86 @@ h1{background:linear-gradient(90deg,#fff,#7df9ff 55%,#a98bff);-webkit-background
 @keyframes fly{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(230px)}}
 @keyframes beam{0%{opacity:1;transform:scaleX(0)}35%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
 @keyframes hurt{25%,75%{background:#4a1015;transform:translateX(-6px)}50%{transform:translateX(6px)}}
+
+/* === v1.4 方塊世界：藍天、草地、積木（蓋掉原本的深色科技風） === */
+:root{--f:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --bg:#8fd3ff;--panel:#fffdf4;--panel2:#eaf4ff;--line:#2b2f45;--ink:#1f2333;--muted:#4d5570;
+  --aqua:#0b7d72;--sun:#ffc82e;--coral:#ff5a4a;--good:#2fbf63;--neon:#2b2f45;color-scheme:light}
+body{padding-bottom:84px;background:
+  radial-gradient(60px 26px at 14% 90px,#fff 98%,transparent),radial-gradient(40px 22px at calc(14% + 40px) 78px,#fff 98%,transparent),
+  radial-gradient(70px 28px at 82% 230px,#fff 98%,transparent),radial-gradient(44px 24px at calc(82% - 42px) 218px,#fff 98%,transparent),
+  linear-gradient(#63bdf7,#a9dcff 45%,#d9f1ff) var(--bg);color:var(--ink)}
+body::after{display:none}
+body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:40px;pointer-events:none;z-index:0;
+  background:linear-gradient(#5fd13f 0 12px,#3fa82c 12px 16px,transparent 16px),repeating-linear-gradient(90deg,#9a6234 0 32px,#85522a 32px 64px)}
+#app{position:relative;z-index:1}
+h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;filter:none;letter-spacing:.04em;
+  text-shadow:-2px -2px 0 var(--line),2px -2px 0 var(--line),-2px 2px 0 var(--line),2px 2px 0 var(--line),0 6px 0 rgba(43,47,69,.45)}
+.eyebrow{color:#10406a}
+.pill,.pill.me{background:#fff;border:2.5px solid var(--line);border-radius:8px;box-shadow:0 3px 0 rgba(43,47,69,.35)}
+.pill.me{background:#fff2b8}
+
+/* 積木面板：粗框＋下方陰影，上面兩顆凸點 */
+.mission,.stage,.arena,.item,.kc,.form,.prompt,.player,.vbox,.own{background:var(--panel);border:3px solid var(--line);border-radius:12px;box-shadow:0 6px 0 rgba(43,47,69,.35)}
+.mission::after,.stage::after,.arena::after,.item::after,.form::after,.item::before{content:none}
+.mission::before,.stage::before,.arena::before,.form::before{content:"";position:absolute;top:-10px;left:18px;width:56px;height:8px;border:0;border-radius:0;
+  background:linear-gradient(90deg,var(--line) 0 20px,transparent 20px 36px,var(--line) 36px 56px)}
+.stage,.arena,.form{margin-top:4px}
+.mission:hover{transform:translateY(-3px);border-color:var(--line);box-shadow:0 9px 0 rgba(43,47,69,.35)}
+.prompt{border-style:solid;background:#fff2b8}
+.prompt b{color:#a35a00}
+.boss{background:linear-gradient(#ff7a63,#e8462f);color:#fff;border-color:var(--line)}
+.boss .sub{color:#fff}
+.boss .st{color:#ffe27a}.boss .st i{color:#9c2b1c}
+.mission.escape{background:#efe2ff;border-color:var(--line)}
+.mission.gun{background:#ffe3c4;border-color:var(--line)}
+
+/* 按鈕 */
+.btn,.btn.small{border:3px solid var(--line);border-radius:10px;color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.small{box-shadow:0 3px 0 var(--line)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.ghost,.btn.ghost.small,.bins .btn{background:#fff;border:3px solid var(--line);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn.go{background:#4fd66b;color:#06260f;box-shadow:0 5px 0 var(--line)}
+
+/* 答題 */
+.opt,.chip,.cell,.avpick button{background:#fff;border:3px solid var(--line);border-radius:10px;color:var(--ink);box-shadow:0 4px 0 rgba(43,47,69,.4)}
+.opt:hover:not(:disabled),.chip:hover:not(:disabled),.cell:hover:not(:disabled){background:#fff6cc;border-color:var(--line);box-shadow:0 4px 0 rgba(43,47,69,.4)}
+.opt.ok,.chip.ok,.cell.ok{background:#2fbf63;color:#fff;border-color:var(--line)}
+.opt.bad,.chip.bad,.cell.bad{background:#ff7a6b;color:#fff;border-color:var(--line)}
+.chip.sel,.cell.me,.avpick button.on{background:#ffe27a;border-color:var(--line)}
+.visual,.slot,.rose,.stat,.sortcard{background:#eaf4ff;color:var(--ink)}
+.sortcard{border-color:var(--line)}
+.form input,.form select,.form textarea{background:#fff;color:var(--ink);border-color:var(--line)}
+.twist{background:#efe2ff;color:#44207a}
+.warn{background:#fff2b8;border:3px solid var(--line)}
+
+/* 回饋、分數 */
+.fb.good{background:#d8ffdf;border:3px solid #1d8a44}
+.fb.bad{background:#ffe0da;border:3px solid #c23a28}
+.fb .tip{background:#fff}
+.fb .tip b{color:#a35a00}
+.combo{color:#c25e00}
+.pop{color:#e23c22;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.stars,.mission .st,.door .st{color:#f0a400;text-shadow:0 2px 0 rgba(43,47,69,.5)}
+.st i,.stars i{color:#c5cbda;text-shadow:none}
+.hp{background:#cfd6e4;border:2.5px solid var(--line);border-radius:6px;height:18px}
+.hp i{box-shadow:none}
+.funpop{text-shadow:0 2px 0 #1f2333,0 0 6px #1f2333}
+.own span[style],.own b{text-shadow:0 0 2px #1f2333,0 0 2px #1f2333}
+
+/* 入口門、玩家卡 */
+.door .frame{border:4px solid var(--line);box-shadow:0 8px 0 rgba(43,47,69,.4),inset 0 0 0 5px rgba(255,255,255,.35);border-radius:16px 16px 6px 6px}
+.door .frame::before{border-radius:10px 10px 4px 4px}
+.door .plate{background:#fff;border:3px solid var(--line);border-radius:8px;color:var(--ink)}
+.player:hover{border-color:var(--line);background:#fff2b8}
+.player.add{border-style:dashed}
+
+/* 槍戰場地、密碼鎖 */
+.range{background:linear-gradient(#bfe6ff 0 68%,#5fd13f 68% 76%,#b98150 76%);border:3px solid var(--line);color:var(--ink)}
+.gmsg{background:#fff;border:3px solid var(--line);color:var(--ink)}
+.lockv{background:#fff;border:3px solid var(--line)}
+.wheelsvg{filter:drop-shadow(0 5px 0 rgba(43,47,69,.4))}
+@keyframes hurt{25%,75%{background:#ffb4a8;transform:translateX(-6px)}50%{transform:translateX(6px)}}
 </style>
 
 </head><body><div id="app"></div>
@@ -1027,6 +1107,7 @@ function revengeBox(){
 /* ---------- 版本與更新公告 ----------
    每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
 const VERSIONS=[
+ {v:'1.4',d:'12/16',items:['🌤 整個換新造型：方塊世界（藍天、草地、積木按鈕）']},
  {v:'1.3',d:'12/16',items:['🔫 新增「槍戰關」：每一科的魔王區都有，答對開槍打倒方塊壞蛋','⬆️ 連擊越多槍越強：泡泡手槍、閃電衝鋒槍、爆米花散彈槍、彩虹雷射砲']},
  {v:'1.2',d:'12/12',items:['🧱 全新方塊人造型：商店、輪盤、對戰的角色都換成方塊小人','🛠 方塊人工坊：自己設計衣服、配件和必殺技','😆 搞笑特效：答對方塊人跳舞，答錯 OOF 摔倒冒星星','🔐 新增「密室逃脫」：每一科的魔王區都有，答題拿線索、解開密碼鎖逃出去','⚔️ 對戰與輪盤改名為「方塊對戰」「方塊輪盤」']},
  {v:'1.1',d:'12/11',items:['😈 新增「復仇之門」：答錯的題目會收進錯題本，答對兩次才消滅','🚩 覺得題目怪怪的？答完題按「這題怪怪的」告訴我們','📣 首頁可以看到版本號和更新公告']},
