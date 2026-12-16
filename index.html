@@ -280,6 +280,23 @@ h1{background:linear-gradient(90deg,#fff,#7df9ff 55%,#a98bff);-webkit-background
 .lockrow{justify-content:center;gap:18px;margin:14px 0}
 .lockcol{display:flex;flex-direction:column;align-items:center;gap:6px}
 .lockv{font-size:44px;width:64px;text-align:center;background:#06121f;border:2px solid var(--sun);border-radius:12px;padding:4px 0}
+.mission.gun{border-color:#ff8a3d}
+.range{position:relative;overflow:hidden;margin-top:10px;background:#06121f;border:2px solid #ff8a3d;border-radius:16px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center}
+.range .ginfo{grid-column:1/-1;display:flex;justify-content:space-between}
+.range .me{display:flex;align-items:center}
+.gunh{margin-left:-14px;margin-top:14px}
+.recoil{animation:recoil .3s}
+.foes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px}
+.foe{display:block;transition:transform .35s,opacity .5s;transform-origin:bottom center}
+.foe.dead{transform:rotate(85deg) translateY(4px);opacity:.22}
+.shot,.beam{position:absolute;left:112px;top:62px;width:16px;height:6px;border-radius:4px;opacity:0;animation:fly .35s linear forwards;pointer-events:none}
+.beam{width:100%;height:12px;transform-origin:left;animation:beam .5s forwards;box-shadow:0 0 18px #ff5fd2}
+.gmsg{position:absolute;left:50%;top:40%;transform:translateX(-50%);white-space:nowrap;font-weight:900;font-size:18px;background:#0a1c30;border-radius:10px;padding:4px 12px;z-index:3}
+.range.hurt{animation:hurt .4s}
+@keyframes recoil{30%{transform:translateX(-10px) rotate(-16deg)}}
+@keyframes fly{0%{opacity:1;transform:translateX(0)}100%{opacity:1;transform:translateX(230px)}}
+@keyframes beam{0%{opacity:1;transform:scaleX(0)}35%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+@keyframes hurt{25%,75%{background:#4a1015;transform:translateX(-6px)}50%{transform:translateX(6px)}}
 </style>
 
 </head><body><div id="app"></div>
@@ -394,10 +411,11 @@ const MISSIONS=[
 const BOSSES=SUBJ.map(s=>({id:'boss_'+s.id,s:s.id,name:s.name+'大魔王',sub:'這一科的混合題，還有你自己出的題',mon:'🦑',mn:s.boss}));
 const HARDS=SUBJ.map(s=>({id:'hard_'+s.id,s:s.id,name:s.name+'魔王試煉',sub:'高難度題・全對有三倍星星獎勵',mon:'🐉',mn:s.name+'試煉龍王'}));
 const ESCAPES=SUBJ.map(s=>({id:'escape_'+s.id,s:s.id,name:s.name+'密室逃脫',sub:'答題找線索，解開密碼鎖逃出去',mon:'🔐',mn:'密室大門'}));
+const GUNRUNS=SUBJ.map(s=>({id:'gun_'+s.id,s:s.id,name:s.name+'槍戰',sub:'答對開槍，連擊換更強的槍',mon:'🎯',mn:'壞蛋頭目'}));
 const FINAL={id:'final',name:'期末總決戰',sub:'五科混合，最後的大魔王',mon:'👑',mn:'期末大魔王'};
 const CHILL={id:'chill',name:'放鬆時間',sub:'腦筋急轉彎・答錯也沒關係',mon:'😌',mn:'搞笑精靈'};
 MISSIONS.forEach(m=>m.s=m.u);
-const MM=Object.fromEntries(MISSIONS.concat(BOSSES,HARDS,ESCAPES,FINAL,CHILL).map(m=>[m.id,m]));
+const MM=Object.fromEntries(MISSIONS.concat(BOSSES,HARDS,ESCAPES,GUNRUNS,FINAL,CHILL).map(m=>[m.id,m]));
 
 /* ---------- 題庫 ---------- */
 const Q=[];
@@ -936,13 +954,13 @@ const ownQ=o=>({m:'own',card:null,t:'mc',q:o.q,a:o.a,w:o.w,tip:o.tip,own:true});
 const subjOf=q=>{const m=MM[q.m];return m&&m.s};
 function buildRun(mid){
   if(mid==='revenge')return buildRevenge();
-  const sj=/^(boss|hard|escape)_(\w+)$/.exec(mid),kind=sj?sj[1]:mid,s=sj&&sj[2];
-  let list=Q.filter(q=>(kind==='boss'||kind==='escape')?subjOf(q)===s:kind==='hard'?subjOf(q)===s&&q.lv===3:mid==='final'?q.m!=='chill':q.m===mid);
+  const sj=/^(boss|hard|escape|gun)_(\w+)$/.exec(mid),kind=sj?sj[1]:mid,s=sj&&sj[2];
+  let list=Q.filter(q=>(kind==='boss'||kind==='escape'||kind==='gun')?subjOf(q)===s:kind==='hard'?subjOf(q)===s&&q.lv===3:mid==='final'?q.m!=='chill':q.m===mid);
   if(kind==='boss')list=list.concat(S.own.filter(o=>o.s===s).map(ownQ));
   if(mid==='final')list=list.concat(S.own.map(ownQ));
   const sc=q=>{const c=q.card&&S.cards[q.card];return Math.random()+(!c||!c.got?1:0)+(c&&c.bad>c.ok?.8:0)+(q.own?1.2:0)};
   const rank=a=>a.map(q=>[sc(q),q]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
-  const N=(kind==='boss'||kind==='hard')?10:mid==='final'?12:mid==='chill'?8:6;
+  const N=(kind==='boss'||kind==='hard')?10:mid==='final'?12:mid==='chill'||kind==='gun'?8:6;
   const per={},key=q=>q.card||(q.own?'own':q.q);
   const take=(arr,n)=>{const o=[];for(const q of arr){const k=key(q);if((per[k]||0)>=2)continue;per[k]=(per[k]||0)+1;o.push(q);if(o.length>=n)break}return o};
   /* 簡單與困難混著出：一般關卡 2 題困難，大魔王與總決戰 4 題；魔王試煉全部困難；放鬆時間不混 */
@@ -1009,6 +1027,7 @@ function revengeBox(){
 /* ---------- 版本與更新公告 ----------
    每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
 const VERSIONS=[
+ {v:'1.3',d:'12/16',items:['🔫 新增「槍戰關」：每一科的魔王區都有，答對開槍打倒方塊壞蛋','⬆️ 連擊越多槍越強：泡泡手槍、閃電衝鋒槍、爆米花散彈槍、彩虹雷射砲']},
  {v:'1.2',d:'12/12',items:['🧱 全新方塊人造型：商店、輪盤、對戰的角色都換成方塊小人','🛠 方塊人工坊：自己設計衣服、配件和必殺技','😆 搞笑特效：答對方塊人跳舞，答錯 OOF 摔倒冒星星','🔐 新增「密室逃脫」：每一科的魔王區都有，答題拿線索、解開密碼鎖逃出去','⚔️ 對戰與輪盤改名為「方塊對戰」「方塊輪盤」']},
  {v:'1.1',d:'12/11',items:['😈 新增「復仇之門」：答錯的題目會收進錯題本，答對兩次才消滅','🚩 覺得題目怪怪的？答完題按「這題怪怪的」告訴我們','📣 首頁可以看到版本號和更新公告']},
  {v:'1.0',d:'12/2',items:['🎡 遊樂園開張：國語、數學、社會、自然、英語五扇門','☁ 雲端存檔：換手機也能接著玩']},
@@ -1128,6 +1147,68 @@ function escapeLock(next){
     box.classList.remove('shk');void box.offsetWidth;shake(box);
   };
   box.append(go,msg);app.append(box);
+}
+
+/* ---------- v1.3 槍戰關：答對開槍打倒方塊壞蛋，連擊越多槍越強（全部是虛構的玩具風槍） ---------- */
+const GUNS=[
+ {min:0,n:'泡泡手槍',shots:1,col:'#3fe0d2',snd:[700,120,.1],
+  d:'<rect x="6" y="10" width="44" height="14" rx="4"/><path d="M14 24 H28 L24 44 H12Z"/><rect x="50" y="13" width="8" height="7"/>'},
+ {min:2,n:'閃電衝鋒槍',shots:3,col:'#ffd23f',snd:[900,160,.07],
+  d:'<rect x="4" y="10" width="50" height="14" rx="3"/><path d="M12 24 H24 L20 42 H9Z"/><rect x="32" y="24" width="9" height="18" rx="2"/><rect x="54" y="13" width="14" height="6"/>'},
+ {min:4,n:'爆米花散彈槍',shots:5,col:'#ff8a3d',snd:[420,60,.25],
+  d:'<rect x="2" y="12" width="66" height="8" rx="3"/><rect x="2" y="22" width="50" height="7" rx="3"/><path d="M6 29 H22 L14 44 H2Z"/>'},
+ {min:6,n:'彩虹雷射砲',shots:1,laser:1,col:'#ff5fd2',snd:[1800,200,.35],
+  d:'<rect x="4" y="6" width="52" height="24" rx="10"/><circle cx="60" cy="18" r="10"/><path d="M16 30 H30 L26 46 H14Z"/><rect x="14" y="0" width="28" height="6" rx="3"/>'},
+];
+const gunOf=combo=>GUNS.filter(g=>combo>=g.min).pop();
+function gunSVG(g){
+  const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');
+  s.setAttribute('viewBox','0 -2 74 50');s.setAttribute('width',74);s.setAttribute('height',50);
+  s.innerHTML=`<g fill="${g.col}" stroke="#0a1c30" stroke-width="2" stroke-linejoin="round">${g.d}</g>`;
+  return s;
+}
+function foeSVG(i){
+  const c=['#8b2635','#4b3f72','#2f5d50','#7a4a12'][i%4];
+  return topSVG({s:i%3===2?'sta':'',r:'n',c1:c,c2:'#1b1b2a',c3:'#ff5a4a'},46);
+}
+function gunStage(){
+  const box=el('div','range');box.id='range';
+  const me=el('div','me');
+  const gh=el('div','gunh');gh.id='gunh';gh.append(gunSVG(GUNS[0]));
+  me.append(topSVG(TM[S.top]||TOPS[0],60),gh);
+  const foes=el('div','foes');foes.id='foes';
+  for(let i=0;i<run.n;i++){const f=el('span','foe');f.append(foeSVG(i));foes.append(f)}
+  const info=el('div','ginfo');
+  const nm=el('b',null,GUNS[0].n);nm.id='gunname';
+  const hp=el('span',null,'❤️❤️❤️');hp.id='hearts';
+  info.append(nm,hp);
+  box.append(info,me,foes);
+  return box;
+}
+function gunShot(ok){
+  if(!run.gun)return;
+  const box=$('#range');if(!box)return;
+  const [f1,f2,d]=ok?gunOf(run.combo).snd:[300,80,.15];
+  noise(d,f1*4,f2,.14);sweep(f1,f2,d,'square',.05);
+  if(!ok){
+    run.gun.hp--;
+    box.classList.remove('hurt');void box.offsetWidth;box.classList.add('hurt');
+    const msg=el('span','gmsg',run.gun.hp>0?'壞蛋偷打你一下！':'💫 倒地…原地復活！');box.append(msg);setTimeout(()=>msg.remove(),1300);
+    if(run.gun.hp<=0)run.gun.hp=3;
+    $('#hearts').textContent='❤️'.repeat(run.gun.hp)+'🖤'.repeat(3-run.gun.hp);
+    return;
+  }
+  const g=gunOf(run.combo),gh=$('#gunh'),upgraded=$('#gunname').textContent!==g.n;
+  gh.replaceChildren(gunSVG(g));$('#gunname').textContent=g.n;
+  gh.classList.remove('recoil');void gh.offsetWidth;gh.classList.add('recoil');
+  if(upgraded){const msg=el('span','gmsg',`⬆️ 換槍：${g.n}`);box.append(msg);setTimeout(()=>msg.remove(),1300)}
+  for(let i=0;i<g.shots;i++){
+    const b=el('i',g.laser?'beam':'shot');b.style.background=g.col;b.style.animationDelay=(i*.06)+'s';
+    if(g.shots>1)b.style.marginTop=(i-(g.shots-1)/2)*6+'px';
+    box.append(b);setTimeout(()=>b.remove(),700);
+  }
+  const foe=box.querySelector('.foe:not([data-hit])');if(foe)foe.dataset.hit=1;
+  if(foe)setTimeout(()=>foe.classList.add('dead'),220);
 }
 
 
@@ -1272,7 +1353,8 @@ function subjScreen(sid){
   const bb=missionBtn(MM['boss_'+sid]);bb.classList.add('boss');
   const hb=missionBtn(MM['hard_'+sid]);hb.classList.add('boss');
   const eb=missionBtn(MM['escape_'+sid]);eb.classList.add('escape');
-  bs.append(bb,hb,eb);app.append(bs);
+  const gb=missionBtn(MM['gun_'+sid]);gb.classList.add('gun');
+  bs.append(bb,hb,eb,gb);app.append(bs);
   const r=el('div','row'),ck=el('button','btn ghost',`🃏 ${s.name}知識卡`);ck.onclick=()=>cardsScreen(sid);r.append(ck);app.append(r);
   window.scrollTo(0,0);
 }
@@ -1287,7 +1369,7 @@ function missionBtn(m){
 /* ---------- 戰鬥流程 ---------- */
 function start(mid){
   const list=buildRun(mid);
-  run={mid,s:MM[mid].s,esc:/^escape_/.test(mid)?escMake():null,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
+  run={mid,s:MM[mid].s,gun:/^gun_/.test(mid)?{hp:3}:null,esc:/^escape_/.test(mid)?escMake():null,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
   const day=new Date().toDateString();
   if(S.daily!==day){S.daily=day;run.coins+=50;run.daily=1;save()}
   play();nextQ();
@@ -1311,7 +1393,7 @@ function play(){
   hw.append(cb);
   const tt=el('div','toptag');tt.id='toptag';tt.append(topSVG(TM[S.top]||TOPS[0],46));
   const wt=el('div','wtag');wt.id='wtag';if(WM[S.weapon]){wt.append(weaponSVG(WM[S.weapon],70))}
-  ar.append(tt);if(WM[S.weapon])ar.append(wt);ar.append(mb,hw);app.append(ar);
+  ar.append(tt);if(WM[S.weapon])ar.append(wt);ar.append(mb,hw);app.append(ar);if(run.gun)app.append(gunStage());
   const st=el('div','stage');st.id='stage';app.append(st);
   const fb=el('div');fb.id='fb';app.append(fb);
 }
@@ -1370,7 +1452,7 @@ function done(ok,note){
       if(d.mh<=0)run.over='lose';
     }
   }
-  funny(ok);const wbNote=wbMark(q,ok);
+  funny(ok);gunShot(ok);const wbNote=wbMark(q,ok);
   save();
   const f=el('div','fb '+(ok?'good':'bad'));
   f.append(el('h3',null,(ok?'✅ ':'❌ ')+head));
@@ -1400,13 +1482,13 @@ function finish(){
 function result(stars){ if(run.esc&&!run.opened)return escapeLock(()=>result(stars));
   app.replaceChildren();
   const m=MM[run.mid],box=el('div','stage center');
-  box.append(el('h1',null,run.esc?'🎉 成功逃出密室！':`${m.mn} 被打敗了！`));
+  box.append(el('h1',null,run.esc?'🎉 成功逃出密室！':run.gun?'🎯 壞蛋全部打倒！':`${m.mn} 被打敗了！`));
   const s=el('div','stars');if(run.mid==='chill')s.textContent='😄';else s.innerHTML=starStr(stars);box.append(s);
   box.append(el('p',null,`失誤 ${run.mistakes} 次　·　獲得 ${run.coins} 🪙`));
   if(run.daily)box.append(el('p','muted','含今日首戰獎勵 +50 🪙'));
   if(run.firstPerfect)box.append(el('p','muted','⭐ 含首次滿星獎勵 +100 🪙'));
   if(run.unitBonus)box.append(el('p','muted',`🏆 ${SJ[run.unitBonus].name}所有關卡都滿星！額外 +300 🪙`));
-  if(stars<3&&!/^(boss_|hard_|escape_|final|chill|revenge)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
+  if(stars<3&&!/^(boss_|hard_|escape_|gun_|final|chill|revenge)/.test(run.mid))box.append(el('p','muted',(S.stars[run.mid]<3?'再玩一次，全部答對就拿滿星：星星獎勵 120 🪙，第一次滿星還有 +100 🪙。':'滿星紀錄還在，這次是練習。')));
   if(run.newCards.length){
     box.append(el('h2',null,`新收集 ${run.newCards.length} 張知識卡`));
     const ch=el('div','chips');run.newCards.forEach(id=>ch.append(el('span','pill',CM[id].icon+' '+CM[id].t)));box.append(ch);
