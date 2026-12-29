@@ -387,6 +387,8 @@ h1{background:none;-webkit-background-clip:border-box;background-clip:border-box
 .flat3d{align-self:flex-start}
 .skins{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .skins .chip{padding:6px 12px;font-size:15px}
+
+.life{font-weight:900;font-size:18px}
 </style>
 
 </head><body><div id="app"></div>
@@ -1072,11 +1074,11 @@ function buildRun(mid){
   if(mid==='final')list=list.concat(S.own.map(ownQ));
   const sc=q=>{const c=q.card&&S.cards[q.card];return Math.random()+(!c||!c.got?1:0)+(c&&c.bad>c.ok?.8:0)+(q.own?1.2:0)};
   const rank=a=>a.map(q=>[sc(q),q]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
-  const N=(kind==='boss'||kind==='hard')?10:mid==='final'?12:mid==='chill'||kind==='gun'?8:6;
+  const N=kind==='boss'?15:kind==='hard'?12:mid==='final'?20:mid==='chill'||kind==='gun'?8:6;
   const per={},key=q=>q.card||(q.own?'own':q.q);
   const take=(arr,n)=>{const o=[];for(const q of arr){const k=key(q);if((per[k]||0)>=2)continue;per[k]=(per[k]||0)+1;o.push(q);if(o.length>=n)break}return o};
-  /* 簡單與困難混著出：一般關卡 2 題困難，大魔王與總決戰 4 題；魔王試煉全部困難；放鬆時間不混 */
-  const hq=kind==='boss'||mid==='final'?4:kind==='hard'?N:mid==='chill'?0:2;
+  /* 簡單與困難混著出：一般關卡 2 題困難，大魔王 8 題、總決戰 10 題；魔王試煉全部困難；放鬆時間不混 */
+  const hq=kind==='boss'?8:mid==='final'?10:kind==='hard'?N:mid==='chill'?0:2;
   let out=take(rank(list.filter(q=>q.lv===3)),hq);
   out=out.concat(take(rank(list.filter(q=>q.lv!==3)),N-out.length));
   for(const q of rank(list)){if(out.length>=N)break;if(!out.includes(q))out.push(q)}
@@ -1139,6 +1141,7 @@ function revengeBox(){
 /* ---------- 版本與更新公告 ----------
    每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
 const VERSIONS=[
+ {v:'2.2',d:'12/29',items:['😈 魔王變強了：題目變多、難題變多','❤️ 魔王關只有 3 顆愛心，答錯扣一顆，扣完要重新挑戰']},
  {v:'2.1',d:'12/24',items:['🤣 腦筋急轉彎整批換新：30 題，每次抽 8 題']},
  {v:'2.0',d:'12/24',items:['🧊 遊樂園變成 3D 方塊島：點地板走路，走到房子就進去','🥷 免費換外形：忍者、機器人、恐龍裝、太空人、貓咪、香蕉超人、超人','⚔️ 打怪獸、槍戰、密室逃脫都有 3D 場景','🪙 島上每天可以撿 10 枚金幣','🖼 手機卡卡時可以改回平面畫面']},
  {v:'1.4',d:'12/16',items:['🌤 整個換新造型：方塊世界（藍天、草地、積木按鈕）']},
@@ -1262,6 +1265,24 @@ function escapeLock(next){
     box.classList.remove('shk');void box.offsetWidth;shake(box);
   };
   box.append(go,msg);app.append(box);
+}
+
+/* 魔王關愛心 */
+function lifeBar(){const l=el('div','life','我的愛心 '+'❤️'.repeat(run.life)+'🖤'.repeat(3-run.life));l.id='life';return l}
+function bossHit(){
+  run.life--;const l=$('#life');if(l)l.textContent=lifeBar().textContent;
+  if(run.life>0)return false;
+  run.over='dead';return true;
+}
+function bossLost(){
+  S.coins+=run.coins;save();const m=MM[run.mid],mid=run.mid,coins=run.coins;
+  W3.leave();app.replaceChildren();
+  const box=el('div','stage center');
+  box.append(el('h1',null,'💔 '+m.mn+' 守住了！'),el('p',null,'這次答對 '+run.hits+' 題，金幣 +'+coins+' 照樣帶走。看看上面的解析，再挑戰一次！'));
+  const again=el('button','btn go','⚔️ 再挑戰一次');again.onclick=()=>start(mid);
+  const back=el('button','btn ghost','回這扇門');back.onclick=leave;
+  if(!run.s)back.textContent='回遊樂園';
+  box.append(again,back);app.append(box);
 }
 
 /* ---------- v1.3 槍戰關：答對開槍打倒方塊壞蛋，連擊越多槍越強（全部是虛構的玩具風槍） ---------- */
@@ -1484,7 +1505,7 @@ function missionBtn(m){
 /* ---------- 戰鬥流程 ---------- */
 function start(mid){
   const list=buildRun(mid);
-  run={mid,s:MM[mid].s,gun:/^gun_/.test(mid)?{hp:3}:null,esc:/^escape_/.test(mid)?escMake():null,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
+  run={mid,s:MM[mid].s,life:/^(boss_|hard_|final)/.test(mid)?3:0,gun:/^gun_/.test(mid)?{hp:3}:null,esc:/^escape_/.test(mid)?escMake():null,queue:list.slice(),n:list.length,hits:0,combo:0,mistakes:0,coins:0,newCards:[],review:[],locked:false,cur:null};
   const day=new Date().toDateString();
   if(S.daily!==day){S.daily=day;run.coins+=50;run.daily=1;save()}
   play();nextQ();
@@ -1503,7 +1524,7 @@ function play(){
   const nm=el('div','hpname');nm.append(el('span',null,m.mn),el('span','muted',''));nm.lastChild.id='left';
   const hp=el('div','hp');hp.append(el('i'));hp.firstChild.id='hpf';hp.firstChild.style.width='100%';
   const cb=el('div','combo');cb.id='combo';
-  hw.append(nm,hp);
+  hw.append(nm,hp);if(run.life)hw.append(lifeBar());
   if(run.duel){const mh=el('div','hp me');mh.append(el('i'));mh.firstChild.id='myhp';mh.firstChild.style.width='100%';hw.append(el('div','muted','我的角色耐力'),mh)}
   hw.append(cb);
   const tt=el('div','toptag');tt.id='toptag';tt.append(topSVG(TM[S.top]||TOPS[0],46));
@@ -1567,7 +1588,7 @@ function done(ok,note){
       if(d.mh<=0)run.over='lose';
     }
   }
-  funny(ok);gunShot(ok);const wbNote=wbMark(q,ok);
+  if(!ok&&run.life&&bossHit())head='💔 愛心用完了！這次魔王贏了';funny(ok);gunShot(ok);const wbNote=wbMark(q,ok);
   save();
   const f=el('div','fb '+(ok?'good':'bad'));
   f.append(el('h3',null,(ok?'✅ ':'❌ ')+head));
@@ -1582,7 +1603,7 @@ function done(ok,note){
 }
 function finish(){
   if(run.finished)return;run.finished=true; /* 連點「看結果」也只結算一次 */
-  if(run.duel)return duelFinish();
+  if(run.duel)return duelFinish();if(run.over==='dead')return bossLost();
   const chill=run.mid==='chill',stars=chill?3:(run.mistakes===0?3:run.mistakes<=2?2:1);
   /* 星星獎勵差距拉大，鼓勵每關拿滿星 */
   run.coins+=chill?30:[0,5,30,120][stars]*(/^(boss_|final)/.test(run.mid)?2:/^hard_/.test(run.mid)?3:1);
@@ -2932,7 +2953,7 @@ const W3=(()=>{
   hub=function(){_hub();W3.hub()};
   play=function(){_play();W3.battle()};
   funny=function(ok){_funny.call(this,ok);W3.answer(ok)};
-  finish=function(){if(!run.finished&&!run.duel)W3.win();return _finish()};
+  finish=function(){if(!run.finished&&!run.duel&&run.over!=='dead')W3.win();return _finish()};
   result=function(stars){W3.leave();_result(stars);if(!run||!run.esc||run.opened)W3.party()};
   escapeLock=function(next){_lock(next);W3.lock()};
   subjScreen=function(s){W3.leave();_subj(s)};
