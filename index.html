@@ -417,7 +417,8 @@ function fixS(){
 S.tops=S.tops||['t0'];if(!S.tops.includes('t0'))S.tops.unshift('t0');
 S.top=S.top||'t0';S.hints=S.hints||0;S.pin=S.pin||'';S.log=S.log||[];
 /* 獎勵價格 v2：配合現在的金幣賺法（全對通一關約 140～200 枚） */
-if(S.rv!==2){S.rewards=[{n:'NT$10 零用錢',c:300},{n:'媽媽請吃冰',c:800},{n:'NT$50 零用錢',c:1500},{n:'NT$100 零用錢',c:2800}];S.rv=2}
+if(S.rv!==2&&S.rv!==3){S.rewards=[{n:'NT$10 零用錢',c:300},{n:'媽媽請吃冰',c:800},{n:'NT$50 零用錢',c:1500},{n:'NT$100 零用錢',c:2800}];S.rv=2}
+if(S.rv!==3){if(S.rewards.map(r=>r.c).join()==='300,800,1500,2800')[1500,2500,7500,15000].forEach((c,i)=>S.rewards[i].c=c);S.rewards=S.rewards.filter(r=>r.n!=='媽媽請吃冰');S.rv=3}
 S.ub=S.ub||{};S.duel=S.duel||{wins:0};S.stars=S.stars||{};S.cards=S.cards||{};S.own=S.own||[];
 S.pity=S.pity||0;S.custom=S.custom||[];try{S.custom.forEach(regCustom)}catch(e){}
 S.weapons=S.weapons||[];S.weapon=S.weapon||'';S.cweapons=S.cweapons||[];try{S.cweapons.forEach(regCW)}catch(e){} /* 第一次載入時 TM 還沒建好，會被下面補登記 */
@@ -1141,6 +1142,7 @@ function revengeBox(){
 /* ---------- 版本與更新公告 ----------
    每次上線前在最上面加一筆，用小朋友看得懂的話寫。 */
 const VERSIONS=[
+ {v:'2.3',d:'12/30',items:['🪙 跟媽媽兌換的價格變高了：10 元要 1500 金幣，拿掉請吃冰']},
  {v:'2.2',d:'12/29',items:['😈 魔王變強了：題目變多、難題變多','❤️ 魔王關只有 3 顆愛心，答錯扣一顆，扣完要重新挑戰']},
  {v:'2.1',d:'12/24',items:['🤣 腦筋急轉彎整批換新：30 題，每次抽 8 題']},
  {v:'2.0',d:'12/24',items:['🧊 遊樂園變成 3D 方塊島：點地板走路，走到房子就進去','🥷 免費換外形：忍者、機器人、恐龍裝、太空人、貓咪、香蕉超人、超人','⚔️ 打怪獸、槍戰、密室逃脫都有 3D 場景','🪙 島上每天可以撿 10 枚金幣','🖼 手機卡卡時可以改回平面畫面']},
@@ -2124,7 +2126,7 @@ function parentScreen(draft){
   cr.onclick=()=>{
     try{
       const rw=decodeCfg(ci.value);
-      S.rewards=rw;S.rv=2;save();shopMsg=`已套用 ${rw.length} 個獎勵設定。`;shopScreen();
+      S.rewards=rw;S.rv=3;save();shopMsg=`已套用 ${rw.length} 個獎勵設定。`;shopScreen();
     }catch(e){cfMsg.textContent='這段設定碼看不懂。請確認有從「MGC1」開頭複製到最後。'}
   };
   cf.append(cg,cfBox,li,cr,cfMsg);app.append(cf);
